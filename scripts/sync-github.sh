@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Push the current branch (default: main) from Origin checkout to GitHub.
-# Requires GH_TOKEN with repo push scope. Never prints the token.
+# Push a branch/ref from this checkout to GitHub.
+# Usage: ./scripts/sync-github.sh [branch]
+# Default branch: main (local). Requires GH_TOKEN with repo push scope.
+# Never prints the token.
 set -euo pipefail
 
 BRANCH="${1:-main}"
@@ -16,7 +18,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 if ! git rev-parse --verify "$BRANCH" >/dev/null 2>&1; then
-  echo "error: local branch '$BRANCH' not found" >&2
+  echo "error: ref '$BRANCH' not found locally" >&2
   exit 1
 fi
 
@@ -28,9 +30,7 @@ else
   git remote add "$REMOTE_NAME" "$GITHUB_URL"
 fi
 
-# Hide tokenized URL from `git remote -v` dumps in this shell session where possible
-echo "Syncing ${BRANCH} → github.com/${GITHUB_REPO} (${REMOTE_NAME})…"
+SHA="$(git rev-parse --short=12 "$BRANCH")"
+echo "Syncing ${BRANCH} (${SHA}) → github.com/${GITHUB_REPO} (${REMOTE_NAME})…"
 git push "$REMOTE_NAME" "refs/heads/${BRANCH}:refs/heads/${BRANCH}"
-
-LOCAL_SHA="$(git rev-parse --short=12 "$BRANCH")"
-echo "OK: GitHub ${BRANCH} @ ${LOCAL_SHA}"
+echo "OK: GitHub ${BRANCH} @ ${SHA}"
