@@ -11,7 +11,7 @@ See [`heltec-v4-ha-display/`](heltec-v4-ha-display/).
 | Upstream pin | `companion-v1.19.0` / `a292187` (rebase when newer) |
 | Tracking | Workflow default `meshcore_ref=latest` → newest `companion-v*` |
 | Overlay | HA CLI (`ha.unread` / `ha.mail` / `ha.clear`) + home UI |
-| Always-on | `-D KEEP_DISPLAY_ON_USB` (snippet; not in the git diff) |
+| Always-on | `-D AUTO_OFF_MILLIS=0` + `-D KEEP_DISPLAY_ON_USB` (snippet; KEEP alone is a no-op on V4) |
 | Artifact name | `heltec_v4_companion_radio_usb-*-ha-display.bin` |
 
 ### Sync from Windows workstation

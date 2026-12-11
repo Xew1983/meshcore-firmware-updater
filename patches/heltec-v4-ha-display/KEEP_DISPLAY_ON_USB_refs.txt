@@ -1,10 +1,12 @@
-# KEEP_DISPLAY_ON_USB references (MeshCore companion-v1.19.0 layout)
+# KEEP_DISPLAY_ON_USB / always-on (MeshCore companion-v1.19.0 layout)
 
 src/helpers/ui/companion-new/UITask.cpp:#ifdef KEEP_DISPLAY_ON_USB
 src/helpers/ui/companion-orig/UITask.cpp:#ifdef KEEP_DISPLAY_ON_USB
 src/helpers/ui/companion-tiny/UITask.cpp:#ifdef KEEP_DISPLAY_ON_USB
 
-# Historical (companion-v1.18.0 and earlier):
-# examples/companion_radio/ui-new/UITask.cpp
-# examples/companion_radio/ui-orig/UITask.cpp
-# examples/companion_radio/ui-tiny/UITask.cpp
+# Heltec V4 / ESP32Board do NOT override MainBoard::isExternalPowered()
+# (src/MeshCore.h defaults to false). Upstream KEEP check is therefore a no-op
+# on V4 OLED unless the overlay refreshes _auto_off unconditionally and/or
+# AUTO_OFF_MILLIS=0 is set (see platformio-heltec-v4-ha-usb.snippet.ini).
+
+# Evidence: internal/heltec-v4-display-reference/KEEP_DISPLAY_ON_USB_sites.md

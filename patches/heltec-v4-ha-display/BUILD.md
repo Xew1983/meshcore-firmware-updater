@@ -36,7 +36,8 @@ Optional merged image: follow MeshCore `merge-bin.py` / release pipeline, flash 
 ## Flags that matter
 
 - Patch → HA CLI + home UI (unread + mail icon)
-- `-D KEEP_DISPLAY_ON_USB` → OLED stays awake while USB-powered
+- `-D AUTO_OFF_MILLIS=0` → disable default 15s blank (fresh prefs)
+- `-D KEEP_DISPLAY_ON_USB` → keep refreshing auto-off even if NVS still has a delay (Heltec V4 has no `isExternalPowered`)
 - `-D DISPLAY_CLASS=SSD1306Display` / `-D ENABLE_USB_INTERFACE` → stock V4 USB companion
 
 ## Smoke test after flash

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.6
+
+- Custom HA Display **1.19.0-r2**: fix OLED always-on (`AUTO_OFF_MILLIS=0` + unconditional `KEEP_DISPLAY_ON_USB`; Heltec V4 has no `isExternalPowered`).
+- SSD1306 128×64 home layout for HA unread/mail (16×16 icon); tall E-Ink layout unchanged.
+- Firmware marker `v1.19.0-ha2`.
+
 ## 0.1.5
 
 - Custom HA Display overlay rebased onto MeshCore **companion-v1.19.0** (`a292187`).

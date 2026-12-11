@@ -35,7 +35,7 @@ Plus **always-on OLED while USB-powered** via upstream `#ifdef KEEP_DISPLAY_ON_U
   - `src/helpers/MeshEventListener.h`
   - `src/helpers/ui/AbstractUITask.h`
   - `src/helpers/ui/companion-new/UITask.cpp` / `UITask.h` / `icons.h`
-  - `examples/companion_radio/MyMesh.cpp` / `MyMesh.h` (`FIRMWARE_VERSION` → `v1.19.0-ha`)
+  - `examples/companion_radio/MyMesh.cpp` / `MyMesh.h` (`FIRMWARE_VERSION` → `v1.19.0-ha2`)
 
 > Note: In 1.18 the UI lived under `examples/companion_radio/ui-new/`. From 1.19 it lives under `src/helpers/ui/companion-new/` and the listener is `MeshEventListener`.
 
@@ -46,7 +46,7 @@ Plus **always-on OLED while USB-powered** via upstream `#ifdef KEEP_DISPLAY_ON_U
 | PlatformIO env | board-specific companion USB | `heltec_v4_companion_radio_usb` (+ `_ha` snippet) |
 | Display class | E-Ink | `SSD1306Display` (OLED) |
 | HA unread/mail source patch | Same overlay idea | This patch |
-| Always-on | Less relevant for E-Ink | `-D KEEP_DISPLAY_ON_USB` (OLED burn-in risk) |
+| Always-on | E-Ink stays readable after blank | `-D AUTO_OFF_MILLIS=0` + fixed `KEEP_DISPLAY_ON_USB` |
 
 **Conclusion:** Rebuild with the V4 `_ha` env. Do **not** flash a Wireless Paper `.bin` onto V4.
 
@@ -84,11 +84,13 @@ pio run -e heltec_v4_companion_radio_usb_ha
 
 Then commit, `./scripts/sync-github.sh`, and run **Build Heltec V4 HA Display** with `meshcore_ref=latest` (or the new tag).
 
-## KEEP_DISPLAY_ON_USB
+## Always-on OLED (Heltec V4)
 
-- Upstream `companion-new/UITask.cpp`: while USB-powered, refresh `_auto_off` so the panel does not blank.
-- Enable with `-D KEEP_DISPLAY_ON_USB` (see snippet).
-- Warning: OLED burn-in; upstream comments say opt-in only.
+- Stock upstream `#ifdef KEEP_DISPLAY_ON_USB` only refreshes `_auto_off` when `board.isExternalPowered()` is true.
+- **Heltec V4 / ESP32Board never override `isExternalPowered()`** (base returns `false`) → KEEP alone is a **no-op** and the OLED still blanks after ~15 s.
+- This channel therefore sets **`-D AUTO_OFF_MILLIS=0`** (fresh prefs: `ui_auto_off_delay=0` skips auto-off) **and** `-D KEEP_DISPLAY_ON_USB` with an overlay that refreshes `_auto_off` **unconditionally** (covers devices that already have a non-zero delay in NVS after OTA).
+- Home UI is height-aware: SSD1306 128×64 uses a 16×16 mail icon and compact Y positions; tall E-Ink (≥120 px) keeps the original 48×48 / y=40/100 layout.
+- Warning: OLED burn-in; always-on is intentional for this custom USB companion build.
 
 ## Files in this export
 

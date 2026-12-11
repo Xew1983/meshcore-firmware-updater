@@ -70,7 +70,7 @@ index 28694b8..995a79c 100644
  
  #ifndef FIRMWARE_VERSION
 -#define FIRMWARE_VERSION "v1.19.0"
-+#define FIRMWARE_VERSION "v1.19.0-ha"
++#define FIRMWARE_VERSION "v1.19.0-ha2"
  #endif
  
  #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
@@ -115,52 +115,79 @@ index 98343aa..08dfa32 100644
    virtual void loop() = 0;
  };
 diff --git a/src/helpers/ui/companion-new/UITask.cpp b/src/helpers/ui/companion-new/UITask.cpp
-index 4af7df6..0240cbe 100644
+index 4af7df6..26b19b9 100644
 --- a/src/helpers/ui/companion-new/UITask.cpp
 +++ b/src/helpers/ui/companion-new/UITask.cpp
-@@ -365,7 +365,7 @@ public:
+@@ -365,8 +365,12 @@ public:
        if (_node_prefs->ui_show_clock && compact_screen) {
          display.setColor(UIColor::primary_txt);
          display.setTextSize(1);
 -        snprintf(tmp, sizeof(tmp), "MSG:%d", _task->getMsgCount());
 +        snprintf(tmp, sizeof(tmp), "MSG:%d", _task->getDisplayMsgCount());
          display.drawTextLeftAlign(0, 19, tmp);
++        if (_task->hasHaMail()) {
++          // 16x16 envelope fits SSD1306 status row
++          display.drawXbm(display.getTextWidth(tmp) + 2, 16, mail_icon_sm, 16, 16);
++        }
          display.setColor(UIColor::secondary_txt);
          display.drawTextRightAlign(display.width() - 1, 19, date_str);
-@@ -397,14 +397,19 @@ public:
+ 
+@@ -397,14 +401,24 @@ public:
          #ifdef ENABLE_WIFI_INTERFACE
          // smaller unread message ui for wifi variants
          display.setTextSize(1);
 -        sprintf(tmp, "Unread Msg: %d", _task->getMsgCount());
+-        display.drawTextCentered(display.width() / 2, 22, tmp);
 +        sprintf(tmp, "Unread Msg: %d", _task->getDisplayMsgCount());
-         display.drawTextCentered(display.width() / 2, 22, tmp);
++        display.drawTextCentered(display.width() / 2, compact_screen ? 14 : 22, tmp);
          #else
          // larger unread message ui for non wifi variants
-         display.setTextSize(2);
+-        display.setTextSize(2);
 -        sprintf(tmp, "MSG: %d", _task->getMsgCount());
+-        display.drawTextCentered(display.width() / 2, 22, tmp);
++        display.setTextSize(compact_screen ? 1 : 2);
 +        sprintf(tmp, "MSG: %d", _task->getDisplayMsgCount());
-         display.drawTextCentered(display.width() / 2, 22, tmp);
++        display.drawTextCentered(display.width() / 2, compact_screen ? 14 : 22, tmp);
          #endif
-+        // Briefkasten / mail flag pushed from Home Assistant (large for distance)
++        // Briefkasten / mail flag from Home Assistant
++        // E-Ink (~122px+): large 48x48 silhouette; SSD1306 128x64: 16x16.
 +        if (_task->hasHaMail()) {
 +          display.setColor(UIColor::primary_txt);
-+          display.drawXbm((display.width() - 48) / 2, 40, mail_icon, 48, 48);
++          if (compact_screen) {
++            display.drawXbm((display.width() - 16) / 2, 28, mail_icon_sm, 16, 16);
++          } else {
++            display.drawXbm((display.width() - 48) / 2, 40, mail_icon, 48, 48);
++          }
 +        }
          if (_node_prefs->ui_show_clock) {
            display.setTextSize(3);
            display.drawTextCentered(display.width() / 2, 60, time_str);
-@@ -423,7 +428,7 @@ public:
+@@ -415,24 +429,29 @@ public:
+           IPAddress ip = WiFi.localIP();
+           snprintf(tmp, sizeof(tmp), "IP: %d.%d.%d.%d", ip[0], ip[1], ip[2], ip[3]);
+           display.setTextSize(1);
+-          display.drawTextCentered(display.width() / 2, 32, tmp);
++          display.drawTextCentered(display.width() / 2, compact_screen ? 24 : 32, tmp);
+         #endif
+         if (_task->hasConnection()) {
+           display.setColor(UIColor::warning_txt);
+           display.setTextSize(1);
            if (_node_prefs->ui_show_clock)
              display.drawTextCentered(display.width() / 2, 110, "< Connected >");
++          else if (compact_screen)
++            display.drawTextCentered(display.width() / 2, _task->hasHaMail() ? 50 : 40, "< Connected >");
            else
 -            display.drawTextCentered(display.width() / 2, 43, "< Connected >");
 +            display.drawTextCentered(display.width() / 2, _task->hasHaMail() ? 100 : 43, "< Connected >");
          } else if (_task->getBLEPin() != 0) { // BT pin
            display.setColor(UIColor::warning_txt);
            sprintf(tmp, "Pin:%lu", (unsigned long)_task->getBLEPin());
-@@ -431,8 +436,8 @@ public:
+           if (_node_prefs->ui_show_clock) {
              display.setTextSize(1);
              display.drawTextCentered(display.width() / 2, 110, tmp);
++          } else if (compact_screen) {
++            display.setTextSize(1);
++            display.drawTextCentered(display.width() / 2, _task->hasHaMail() ? 50 : 40, tmp);
            } else {
 -            display.setTextSize(2);
 -            display.drawTextCentered(display.width() / 2, 43, tmp);
@@ -169,7 +196,7 @@ index 4af7df6..0240cbe 100644
            }
          }
        }
-@@ -911,6 +916,34 @@ void UITask::showAlert(const char* text, int duration_millis) {
+@@ -911,6 +930,34 @@ void UITask::showAlert(const char* text, int duration_millis) {
    _alert_expiry = millis() + duration_millis;
  }
  
@@ -204,6 +231,27 @@ index 4af7df6..0240cbe 100644
  void UITask::notify(UIEventType t) {
  #if defined(PIN_BUZZER)
  switch(t){
+@@ -1239,13 +1286,13 @@ void UITask::loop() {
+     }
+     if (_node_prefs->ui_auto_off_delay > 0) {
+ #ifdef KEEP_DISPLAY_ON_USB
+-      // Opt-in: refresh the auto-off deadline while externally powered, so the
+-      // timer counts from the moment external power is removed. Off by default
+-      // because OLED panels burn in quickly; only enable for LCD targets or
+-      // where the display is replaceable.
+-      if (board.isExternalPowered()) {
+-        _auto_off = millis() + _node_prefs->ui_auto_off_delay * 1000;
+-      }
++      // Opt-in always-on. Upstream only refreshed when board.isExternalPowered()
++      // is true, but Heltec V4 / ESP32Board never override that (always false),
++      // so the stock check is a no-op on OLED USB companion. Refresh unconditionally
++      // when this define is set. Pair with -D AUTO_OFF_MILLIS=0 so fresh prefs
++      // also skip the auto-off block entirely (persisted ui_auto_off_delay may
++      // still be >0 after OTA — this refresh covers that case).
++      _auto_off = millis() + _node_prefs->ui_auto_off_delay * 1000;
+ #endif
+       if (millis() > _auto_off) {
+         if (_node_prefs->ui_auto_off_blank &&
 diff --git a/src/helpers/ui/companion-new/UITask.h b/src/helpers/ui/companion-new/UITask.h
 index 09d2e59..2d6c193 100644
 --- a/src/helpers/ui/companion-new/UITask.h
@@ -223,16 +271,36 @@ index 09d2e59..2d6c193 100644
    bool isLocked() const { return _locked; }
  #endif
 diff --git a/src/helpers/ui/companion-new/icons.h b/src/helpers/ui/companion-new/icons.h
-index 3ee282c..f308a35 100644
+index 3ee282c..4022c90 100644
 --- a/src/helpers/ui/companion-new/icons.h
 +++ b/src/helpers/ui/companion-new/icons.h
-@@ -134,4 +134,33 @@ static const uint8_t charging_icon[] = {
+@@ -134,4 +134,53 @@ static const uint8_t charging_icon[] = {
  // small power plug, 8x8px, shown next to the battery icon once fully charged
  static const uint8_t plug_icon[] = {
    0x24, 0x24, 0x7E, 0x7E, 0x7E, 0x3C, 0x18, 0x18
 -};
 \ No newline at end of file
 +
++};
++
++// envelope / mail, 16x16px — SSD1306 / compact OLED home screen
++static const uint8_t mail_icon_sm[] = {
++  0x00, 0x00,
++  0xfe, 0x7f,
++  0x03, 0xc0,
++  0x05, 0xa0,
++  0x09, 0x90,
++  0x11, 0x88,
++  0x21, 0x84,
++  0x41, 0x82,
++  0x81, 0x81,
++  0x01, 0x80,
++  0x01, 0x80,
++  0x01, 0x80,
++  0x01, 0x80,
++  0x01, 0x80,
++  0xfe, 0x7f,
++  0x00, 0x00
 +};
 +
 +// envelope / mail, 48x48px — large silhouette readable from a distance

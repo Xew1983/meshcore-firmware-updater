@@ -144,9 +144,9 @@ def build_custom_tree(releases: list[dict], repo: str) -> dict[str, Any]:
         "app_offset": meta.app_offset,
         "merged_offset": meta.merged_offset,
         "notes": (
-            "Custom HA Display channel: KEEP_DISPLAY_ON_USB + HA unread/mail OLED "
-            "overlay when present in the build. Official MeshCore images stay on "
-            "the Official channel."
+            "Custom HA Display channel: always-on OLED (AUTO_OFF_MILLIS=0 + "
+            "KEEP_DISPLAY_ON_USB) and HA unread/mail overlay. Official MeshCore "
+            "images stay on the Official channel."
         ),
         "versions": version_list,
     }
