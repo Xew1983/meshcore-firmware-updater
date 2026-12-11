@@ -40,9 +40,9 @@ If you previously copied the folder into `/addons/`:
 
 ## Custom HA Display (Heltec V4)
 
-1. Publish `heltec_v4_companion_radio_usb-*-ha-display.bin` via GitHub Actions workflow **Build Heltec V4 HA Display** (or local build — see `patches/heltec-v4-ha-display/`).
+1. Publish `heltec_v4_companion_radio_usb-*-ha-display.bin` via GitHub Actions workflow **Build Heltec V4 HA Display** (default `meshcore_ref=latest` tracks the newest MeshCore `companion-v*` tag; see `patches/heltec-v4-ha-display/`).
 2. Set add-on option `custom_firmware_repo` to `Xew1983/meshcore-firmware-updater` (default in 0.1.4+) or your fork.
-3. UI → **Custom (HA Display)** → select version → flash.
+3. UI → **Custom (HA Display)** → select the newest version → flash.
 
 ## Development remotes
 

@@ -1,0 +1,90 @@
+diff --git a/src/helpers/ui/companion-new/UITask.cpp b/src/helpers/ui/companion-new/UITask.cpp
+index 4af7df6..0240cbe 100644
+--- a/src/helpers/ui/companion-new/UITask.cpp
++++ b/src/helpers/ui/companion-new/UITask.cpp
+@@ -365,7 +365,7 @@ public:
+       if (_node_prefs->ui_show_clock && compact_screen) {
+         display.setColor(UIColor::primary_txt);
+         display.setTextSize(1);
+-        snprintf(tmp, sizeof(tmp), "MSG:%d", _task->getMsgCount());
++        snprintf(tmp, sizeof(tmp), "MSG:%d", _task->getDisplayMsgCount());
+         display.drawTextLeftAlign(0, 19, tmp);
+         display.setColor(UIColor::secondary_txt);
+         display.drawTextRightAlign(display.width() - 1, 19, date_str);
+@@ -397,14 +397,19 @@ public:
+         #ifdef ENABLE_WIFI_INTERFACE
+         // smaller unread message ui for wifi variants
+         display.setTextSize(1);
+-        sprintf(tmp, "Unread Msg: %d", _task->getMsgCount());
++        sprintf(tmp, "Unread Msg: %d", _task->getDisplayMsgCount());
+         display.drawTextCentered(display.width() / 2, 22, tmp);
+         #else
+         // larger unread message ui for non wifi variants
+         display.setTextSize(2);
+-        sprintf(tmp, "MSG: %d", _task->getMsgCount());
++        sprintf(tmp, "MSG: %d", _task->getDisplayMsgCount());
+         display.drawTextCentered(display.width() / 2, 22, tmp);
+         #endif
++        // Briefkasten / mail flag pushed from Home Assistant (large for distance)
++        if (_task->hasHaMail()) {
++          display.setColor(UIColor::primary_txt);
++          display.drawXbm((display.width() - 48) / 2, 40, mail_icon, 48, 48);
++        }
+         if (_node_prefs->ui_show_clock) {
+           display.setTextSize(3);
+           display.drawTextCentered(display.width() / 2, 60, time_str);
+@@ -423,7 +428,7 @@ public:
+           if (_node_prefs->ui_show_clock)
+             display.drawTextCentered(display.width() / 2, 110, "< Connected >");
+           else
+-            display.drawTextCentered(display.width() / 2, 43, "< Connected >");
++            display.drawTextCentered(display.width() / 2, _task->hasHaMail() ? 100 : 43, "< Connected >");
+         } else if (_task->getBLEPin() != 0) { // BT pin
+           display.setColor(UIColor::warning_txt);
+           sprintf(tmp, "Pin:%lu", (unsigned long)_task->getBLEPin());
+@@ -431,8 +436,8 @@ public:
+             display.setTextSize(1);
+             display.drawTextCentered(display.width() / 2, 110, tmp);
+           } else {
+-            display.setTextSize(2);
+-            display.drawTextCentered(display.width() / 2, 43, tmp);
++            display.setTextSize(_task->hasHaMail() ? 1 : 2);
++            display.drawTextCentered(display.width() / 2, _task->hasHaMail() ? 100 : 43, tmp);
+           }
+         }
+       }
+@@ -911,6 +916,34 @@ void UITask::showAlert(const char* text, int duration_millis) {
+   _alert_expiry = millis() + duration_millis;
+ }
+ 
++void UITask::setHaUnread(int count) {
++  AbstractUITask::setHaUnread(count);
++  gotoHomeScreen();
++  if (_display != NULL) {
++    if (!_display->isOn()) {
++      _display->turnOn();
++    }
++    if (_node_prefs && _node_prefs->ui_auto_off_delay > 0) {
++      _auto_off = millis() + (unsigned long)_node_prefs->ui_auto_off_delay * 1000UL;
++    }
++    _next_refresh = 100;
++  }
++}
++
++void UITask::setHaMail(bool present) {
++  AbstractUITask::setHaMail(present);
++  gotoHomeScreen();
++  if (_display != NULL) {
++    if (!_display->isOn()) {
++      _display->turnOn();
++    }
++    if (_node_prefs && _node_prefs->ui_auto_off_delay > 0) {
++      _auto_off = millis() + (unsigned long)_node_prefs->ui_auto_off_delay * 1000UL;
++    }
++    _next_refresh = 100;
++  }
++}
++
+ void UITask::notify(UIEventType t) {
+ #if defined(PIN_BUZZER)
+ switch(t){

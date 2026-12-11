@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5
+
+- Custom HA Display overlay rebased onto MeshCore **companion-v1.19.0** (`a292187`).
+- Build workflow defaults to `meshcore_ref=latest` (auto-detect newest `companion-v*` tag); document rebase policy for future companion releases.
+- PlatformIO HA env snippet updated for 1.19+ UI paths (`src/helpers/ui/companion-new`).
+
 ## 0.1.4
 
 - Home Assistant Add-on Store packaging: `repository.yaml` and add-on `url` point at the public GitHub repo.

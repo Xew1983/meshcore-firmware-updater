@@ -1,5 +1,5 @@
 name: "MeshCore Firmware Updater"
-version: "0.1.4"
+version: "0.1.5"
 slug: meshcore_firmware_updater
 description: >-
   Download official MeshCore USB companion firmware, Custom HA Display builds

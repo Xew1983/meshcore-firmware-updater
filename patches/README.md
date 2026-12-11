@@ -8,23 +8,25 @@ See [`heltec-v4-ha-display/`](heltec-v4-ha-display/).
 |------|--------|
 | Scope | `heltec_v4_companion_radio_usb` only (OLED) |
 | PlatformIO env | `heltec_v4_companion_radio_usb_ha` |
-| Upstream pin | `companion-v1.18.0` / `81dbae5` |
+| Upstream pin | `companion-v1.19.0` / `a292187` (rebase when newer) |
+| Tracking | Workflow default `meshcore_ref=latest` → newest `companion-v*` |
 | Overlay | HA CLI (`ha.unread` / `ha.mail` / `ha.clear`) + home UI |
 | Always-on | `-D KEEP_DISPLAY_ON_USB` (snippet; not in the git diff) |
 | Artifact name | `heltec_v4_companion_radio_usb-*-ha-display.bin` |
 
 ### Sync from Windows workstation
 
-Source of truth for patch content:
+Historical source of the 1.18 export:
 
 `E:\Test\meshcore-companion-ha-display`
 
-Re-export / copy into `patches/heltec-v4-ha-display/` (especially `ha-display-overlay.patch` and `platformio-heltec-v4-ha-usb.snippet.ini`), then commit.
+For new companion tags, rebase `patches/heltec-v4-ha-display/` in this repo (regenerate `ha-display-overlay.patch` + `UPSTREAM_*.txt`), then commit and sync GitHub.
 
 ### Build / publish
 
-1. Run GitHub Actions workflow **Build Heltec V4 HA Display** (requires this repo mirrored to GitHub, or run the steps in `heltec-v4-ha-display/BUILD.md` locally).
-2. Set the HA addon option `custom_firmware_repo` to `owner/name` of the repo that hosts the release.
-3. In the flasher UI choose **Custom (HA Display)** and flash.
+1. Ensure Origin `main` is synced to GitHub (`./scripts/sync-github.sh`).
+2. Run GitHub Actions workflow **Build Heltec V4 HA Display** (`meshcore_ref=latest` by default).
+3. Set the HA addon option `custom_firmware_repo` to `Xew1983/meshcore-firmware-updater` (or your mirror).
+4. In the flasher UI choose **Custom (HA Display)** and flash the newest version.
 
 Do **not** flash Wireless Paper binaries onto Heltec V4.

@@ -27,13 +27,17 @@ Assets must match:
 
 (optional `…-ha-display-merged.bin`). Built by PlatformIO env `heltec_v4_companion_radio_usb_ha` (see repo `patches/heltec-v4-ha-display/` and `.github/workflows/build-heltec-v4-ha-display.yml`).
 
-### Publish the first custom artifact
+### Publish / refresh the custom artifact
+
+Custom builds should track the **newest** MeshCore `companion-v*` tag.
 
 1. Ensure GitHub `main` is synced from Origin (`./scripts/sync-github.sh`), or use this public mirror: `Xew1983/meshcore-firmware-updater`.
-2. Run Actions → **Build Heltec V4 HA Display** (`workflow_dispatch`, default MeshCore ref `companion-v1.18.0`).
-3. Confirm the release asset name contains `ha-display`.
+2. Run Actions → **Build Heltec V4 HA Display** (`workflow_dispatch`, default `meshcore_ref=latest` auto-resolves the newest `companion-vX.Y.Z`).
+3. Confirm the release asset name contains `ha-display` (e.g. `heltec_v4_companion_radio_usb-v1.19.0-…-ha-display.bin`).
 4. In the HA addon options set `custom_firmware_repo` to `Xew1983/meshcore-firmware-updater` (default from 0.1.4).
-5. Update/restart the addon, open the UI → **Custom (HA Display)** → pick version → flash.
+5. Update/restart the addon, open the UI → **Custom (HA Display)** → pick the newest version → flash.
+
+When a new official companion ships: re-run the workflow. If the overlay no longer applies cleanly, rebase `patches/heltec-v4-ha-display/` onto that tag (update `UPSTREAM_*.txt`), sync GitHub, rebuild. Older HA Display releases (e.g. 1.18.0) can remain published for rollback; the catalog sorts by publish date.
 
 Local rebuild without Actions: follow `patches/heltec-v4-ha-display/BUILD.md`, then upload the `.bin` via **Local upload** or attach it to a GitHub Release manually.
 

@@ -1,0 +1,15 @@
+diff --git a/src/helpers/MeshEventListener.h b/src/helpers/MeshEventListener.h
+index 86c4e03..63705dd 100644
+--- a/src/helpers/MeshEventListener.h
++++ b/src/helpers/MeshEventListener.h
+@@ -20,5 +20,10 @@ public:
+     virtual void onTraceRecv(mesh::Packet *pkt, uint32_t tag, uint32_t auth_code, uint8_t flags,
+                             const uint8_t *path_snrs, const uint8_t *path_hashes, uint8_t path_len) { }
+     virtual void onRawDataRecv(mesh::Packet *pkt) { }
++    // Home Assistant display overlay. unread < 0 = unset / use mesh queue.
++    virtual void setHaUnread(int count) { (void)count; }
++    virtual void setHaMail(bool present) { (void)present; }
++    virtual int getHaUnread() const { return -1; }
++    virtual bool hasHaMail() const { return false; }
+     virtual ~MeshEventListener() { }
+ };

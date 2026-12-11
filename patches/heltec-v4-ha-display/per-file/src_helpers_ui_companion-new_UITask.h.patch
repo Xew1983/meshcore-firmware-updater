@@ -1,0 +1,18 @@
+diff --git a/src/helpers/ui/companion-new/UITask.h b/src/helpers/ui/companion-new/UITask.h
+index 09d2e59..2d6c193 100644
+--- a/src/helpers/ui/companion-new/UITask.h
++++ b/src/helpers/ui/companion-new/UITask.h
+@@ -112,8 +112,13 @@ public:
+   void gotoHomeScreen() { setCurrScreen(home); }
+   void showAlert(const char* text, int duration_millis);
+   int  getMsgCount() const { return _msgcount; }
++  // Prefer HA-pushed unread when set; otherwise offline mesh queue.
++  int  getDisplayMsgCount() const { return _ha_unread >= 0 ? _ha_unread : _msgcount; }
+   bool hasDisplay() const { return _display != NULL; }
+   bool isButtonPressed() const;
++
++  void setHaUnread(int count) override;
++  void setHaMail(bool present) override;
+ #if UI_HAS_JOYSTICK
+   bool isLocked() const { return _locked; }
+ #endif

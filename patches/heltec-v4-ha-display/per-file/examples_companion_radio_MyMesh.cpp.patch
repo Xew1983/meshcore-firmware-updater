@@ -1,12 +1,12 @@
 diff --git a/examples/companion_radio/MyMesh.cpp b/examples/companion_radio/MyMesh.cpp
-index f32ea67..265ecf2 100644
+index 2ca0c97..b631e3d 100644
 --- a/examples/companion_radio/MyMesh.cpp
 +++ b/examples/companion_radio/MyMesh.cpp
-@@ -2122,6 +2122,58 @@ bool MyMesh::handleCommand(const char* command, uint32_t sender_timestamp, char*
-     return true;
+@@ -2135,6 +2135,58 @@ bool MyMesh::handleCommand(const char* command, uint32_t sender_timestamp, char*
    }
+ #endif
  
-+  // Home Assistant → E-Ink display overlay (via CMD_RUN_CLI_COMMAND)
++  // Home Assistant → display overlay (via CMD_RUN_CLI_COMMAND)
 +  if (memcmp(command, "set ha.unread ", 14) == 0) {
 +    if (!_listener) {
 +      strcpy(reply, "Error, no display");

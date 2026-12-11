@@ -1,0 +1,25 @@
+diff --git a/src/helpers/ui/AbstractUITask.h b/src/helpers/ui/AbstractUITask.h
+index 98343aa..08dfa32 100644
+--- a/src/helpers/ui/AbstractUITask.h
++++ b/src/helpers/ui/AbstractUITask.h
+@@ -26,6 +26,8 @@ class AbstractUITask : public MeshEventListener {
+ protected:
+   mesh::MainBoard* _board;
+   MultiSerialInterface* _interfaceManager;
++  int _ha_unread = -1;   // < 0 => fall back to offline mesh queue count
++  bool _ha_mail = false;
+ 
+   AbstractUITask(mesh::MainBoard* board, MultiSerialInterface* interfaceManager = NULL) : _board(board), _interfaceManager(interfaceManager) {
+   }
+@@ -37,6 +39,11 @@ public:
+   void enableBluetooth() { _interfaceManager->enableBluetooth(); }
+   void disableBluetooth() { _interfaceManager->disableBluetooth(); }
+ 
++  void setHaUnread(int count) override { _ha_unread = count; }
++  void setHaMail(bool present) override { _ha_mail = present; }
++  int getHaUnread() const override { return _ha_unread; }
++  bool hasHaMail() const override { return _ha_mail; }
++
+   virtual void notify(UIEventType t = UIEventType::none) = 0;
+   virtual void loop() = 0;
+ };

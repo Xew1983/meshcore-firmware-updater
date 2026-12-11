@@ -1,8 +1,9 @@
 # Build Heltec V4 OLED USB companion with HA display overlay + KEEP_DISPLAY_ON_USB.
 # Publishes a GitHub Release asset for the addon Custom (HA Display) channel.
 #
+# Default: resolve the newest meshcore-dev/MeshCore companion-v* tag (semver).
+# Override with meshcore_ref when rebasing patches or pinning a known-good tag.
 # Mirror this Origin repo to GitHub (or copy workflow + patches/) so Actions can run.
-# Manual: workflow_dispatch. Optional: push to patches/** or this file.
 
 name: Build Heltec V4 HA Display
 
@@ -10,11 +11,11 @@ on:
   workflow_dispatch:
     inputs:
       meshcore_ref:
-        description: "MeshCore git ref (tag/commit). Patch is pinned to companion-v1.18.0."
-        required: true
-        default: "companion-v1.18.0"
+        description: "MeshCore git ref (tag/commit). Empty or 'latest' = newest companion-v* tag."
+        required: false
+        default: "latest"
       release_tag:
-        description: "GitHub release tag to create/update (empty = ha-display-<run_id>)"
+        description: "GitHub release tag to create/update (empty = ha-display-<ver>-<shortsha>)"
         required: false
         default: ""
       publish_release:
@@ -32,11 +33,38 @@ jobs:
       - name: Checkout updater (patches + snippet)
         uses: actions/checkout@v4
 
+      - name: Resolve MeshCore companion ref
+        id: ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          WANT="${{ inputs.meshcore_ref }}"
+          WANT="$(echo "$WANT" | xargs)"
+          if [ -z "$WANT" ] || [ "$WANT" = "latest" ]; then
+            # Newest companion-vX.Y.Z by semver (ignore suffixes like -rc).
+            TAG="$(gh api repos/meshcore-dev/MeshCore/tags --paginate --jq '.[].name' \
+              | grep -E '^companion-v[0-9]+\.[0-9]+\.[0-9]+$' \
+              | sed 's/^companion-v//' \
+              | sort -t. -k1,1n -k2,2n -k3,3n \
+              | tail -1 \
+              | sed 's/^/companion-v/')"
+            if [ -z "$TAG" ]; then
+              echo "::error::Could not resolve latest companion-v* tag"
+              exit 1
+            fi
+            echo "Resolved latest companion tag: $TAG"
+            echo "meshcore_ref=$TAG" >> "$GITHUB_OUTPUT"
+          else
+            echo "Using requested ref: $WANT"
+            echo "meshcore_ref=$WANT" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout MeshCore
         uses: actions/checkout@v4
         with:
           repository: meshcore-dev/MeshCore
-          ref: ${{ inputs.meshcore_ref }}
+          ref: ${{ steps.ref.outputs.meshcore_ref }}
           path: MeshCore
 
       - name: Verify upstream pin
@@ -44,10 +72,12 @@ jobs:
         run: |
           set -euo pipefail
           EXPECTED="$(tr -d '[:space:]' < ../patches/heltec-v4-ha-display/UPSTREAM_COMMIT.txt)"
+          PINNED_TAG="$(tr -d '[:space:]' < ../patches/heltec-v4-ha-display/UPSTREAM_DESCRIBE.txt)"
           ACTUAL="$(git rev-parse HEAD)"
-          echo "MeshCore HEAD=$ACTUAL expected_base=$EXPECTED"
+          RESOLVED="${{ steps.ref.outputs.meshcore_ref }}"
+          echo "MeshCore HEAD=$ACTUAL expected_base=$EXPECTED pinned_tag=$PINNED_TAG resolved=$RESOLVED"
           if [ "$ACTUAL" != "$EXPECTED" ]; then
-            echo "::warning::Ref differs from UPSTREAM_COMMIT.txt — applying patch with 3-way if needed."
+            echo "::warning::Ref differs from UPSTREAM_COMMIT.txt (patch pin $PINNED_TAG). Applying with 3-way if needed — rebase patches/heltec-v4-ha-display when this fails."
           fi
 
       - name: Apply HA display overlay patch
@@ -93,8 +123,11 @@ jobs:
           set -euo pipefail
           DESCRIBE="$(git describe --tags --always)"
           SHORT="$(git rev-parse --short HEAD)"
-          # Prefer companion version from describe; fallback short sha
+          # Prefer companion version from describe / resolved ref; fallback short sha
           VER="$(echo "$DESCRIBE" | sed -n 's/.*v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\).*/\1/p' | head -1)"
+          if [ -z "$VER" ]; then
+            VER="$(echo "${{ steps.ref.outputs.meshcore_ref }}" | sed -n 's/.*v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\).*/\1/p' | head -1)"
+          fi
           if [ -z "$VER" ]; then VER="unknown"; fi
           OUT="heltec_v4_companion_radio_usb-v${VER}-${SHORT}-ha-display.bin"
           SRC=".pio/build/heltec_v4_companion_radio_usb_ha/firmware.bin"
@@ -126,9 +159,10 @@ jobs:
           ASSET="dist/${{ steps.pkg.outputs.asset }}"
           TITLE="Heltec V4 HA Display ${TAG}"
           NOTES="Custom Heltec V4 OLED USB companion (HA unread/mail + KEEP_DISPLAY_ON_USB).
-          Built from meshcore-dev/MeshCore @ ${{ inputs.meshcore_ref }} (${{ steps.pkg.outputs.short }}).
+          Built from meshcore-dev/MeshCore @ ${{ steps.ref.outputs.meshcore_ref }} (${{ steps.pkg.outputs.short }}).
           PlatformIO env: heltec_v4_companion_radio_usb_ha
-          Flash as update image @ 0x10000 (esptool) via meshcore-firmware-updater Custom (HA Display) channel."
+          Flash as update image @ 0x10000 (esptool) via meshcore-firmware-updater Custom (HA Display) channel.
+          Future builds: leave meshcore_ref empty / 'latest' to track the newest companion-v* tag; rebase patches/heltec-v4-ha-display when the overlay no longer applies."
           if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ASSET" --repo "${{ github.repository }}" --clobber
           else

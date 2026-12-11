@@ -11,15 +11,18 @@
 ```bash
 git clone https://github.com/meshcore-dev/MeshCore.git
 cd MeshCore
-git checkout 81dbae592ffad40b4212bc0b37e82b38da08f4bc
+git checkout companion-v1.19.0
+# pin: a2921870ce519bc05db29e1a8aa6d717ba19624c (see UPSTREAM_COMMIT.txt)
 
-git apply /absolute/path/to/heltec-v4-ha-display-patches/ha-display-overlay.patch
+git apply /absolute/path/to/heltec-v4-ha-display/ha-display-overlay.patch
 
 # Append env from platformio-heltec-v4-ha-usb.snippet.ini into:
 #   variants/heltec_v4/platformio.ini
 
 pio run -e heltec_v4_companion_radio_usb_ha
 ```
+
+Prefer CI: GitHub Actions → **Build Heltec V4 HA Display** with `meshcore_ref=latest` (default) so the job picks the newest `companion-v*` tag.
 
 ## Outputs
 
@@ -42,3 +45,8 @@ Optional merged image: follow MeshCore `merge-bin.py` / release pipeline, flash 
 2. CLI: `set ha.unread 3` → OLED shows MSG count.
 3. CLI: `set ha.mail 1` → mail icon.
 4. Confirm display does not blank while USB connected (always-on).
+
+## After a new official companion release
+
+1. Try workflow `meshcore_ref=latest`.
+2. If the overlay fails to apply, rebase (see README), update `UPSTREAM_*.txt`, sync Origin+GitHub, rebuild.

@@ -1,3 +1,10 @@
-E:\Test\meshcore-companion-ha-display\MeshCore\examples\companion_radio\ui-new\UITask.cpp:1072:#ifdef KEEP_DISPLAY_ON_USB
-E:\Test\meshcore-companion-ha-display\MeshCore\examples\companion_radio\ui-orig\UITask.cpp:504:#ifdef KEEP_DISPLAY_ON_USB
-E:\Test\meshcore-companion-ha-display\MeshCore\examples\companion_radio\ui-tiny\UITask.cpp:736:#ifdef KEEP_DISPLAY_ON_USB
+# KEEP_DISPLAY_ON_USB references (MeshCore companion-v1.19.0 layout)
+
+src/helpers/ui/companion-new/UITask.cpp:#ifdef KEEP_DISPLAY_ON_USB
+src/helpers/ui/companion-orig/UITask.cpp:#ifdef KEEP_DISPLAY_ON_USB
+src/helpers/ui/companion-tiny/UITask.cpp:#ifdef KEEP_DISPLAY_ON_USB
+
+# Historical (companion-v1.18.0 and earlier):
+# examples/companion_radio/ui-new/UITask.cpp
+# examples/companion_radio/ui-orig/UITask.cpp
+# examples/companion_radio/ui-tiny/UITask.cpp
