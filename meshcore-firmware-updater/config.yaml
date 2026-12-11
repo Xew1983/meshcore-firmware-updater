@@ -1,10 +1,10 @@
 name: "MeshCore Firmware Updater"
-version: "0.1.3"
+version: "0.1.4"
 slug: meshcore_firmware_updater
 description: >-
   Download official MeshCore USB companion firmware, Custom HA Display builds
   (Heltec V4 OLED USB), or upload a local image, then flash over USB from HAOS.
-url: "https://origin.cursor.com/git/graue-lagune/meshcore-firmware-updater.git"
+url: "https://github.com/Xew1983/meshcore-firmware-updater"
 arch:
   - aarch64
   - amd64
@@ -28,7 +28,7 @@ map:
 options:
   log_level: info
   github_token: ""
-  custom_firmware_repo: ""
+  custom_firmware_repo: "Xew1983/meshcore-firmware-updater"
   custom_firmware_tag_prefix: "ha-display"
 schema:
   log_level: list(trace|debug|info|warning|error|fatal)

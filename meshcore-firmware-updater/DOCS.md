@@ -29,21 +29,21 @@ Assets must match:
 
 ### Publish the first custom artifact
 
-1. Mirror this Origin repo to GitHub **or** copy `patches/heltec-v4-ha-display/` + the workflow into a GitHub repo you control.
+1. Ensure GitHub `main` is synced from Origin (`./scripts/sync-github.sh`), or use this public mirror: `Xew1983/meshcore-firmware-updater`.
 2. Run Actions → **Build Heltec V4 HA Display** (`workflow_dispatch`, default MeshCore ref `companion-v1.18.0`).
 3. Confirm the release asset name contains `ha-display`.
-4. In the HA addon options set `custom_firmware_repo` to that GitHub `owner/name`.
-5. Rebuild/restart the addon, open the UI → **Custom (HA Display)** → pick version → flash.
+4. In the HA addon options set `custom_firmware_repo` to `Xew1983/meshcore-firmware-updater` (default from 0.1.4).
+5. Update/restart the addon, open the UI → **Custom (HA Display)** → pick version → flash.
 
 Local rebuild without Actions: follow `patches/heltec-v4-ha-display/BUILD.md`, then upload the `.bin` via **Local upload** or attach it to a GitHub Release manually.
 
-### Rebuild the addon on HAOS
+### Update / rebuild the addon on HAOS
 
-1. Copy updated `meshcore-firmware-updater/` into the host `/addons/meshcore-firmware-updater/` (or pull the custom repository).
-2. Add-on Store → refresh if needed.
-3. Open the addon → **Rebuild** (required for 0.1.3 UI/API + new options).
-4. Set `custom_firmware_repo` if using the Custom channel.
-5. Start → open Web UI.
+**Store install (recommended):** Add-on Store → ⋮ → **Check for updates** → **Update**. Supervisor rebuilds from the new git version.
+
+**Local `/addons` install:** copy updated files, then open the add-on → **Rebuild**. Prefer switching to the GitHub repository so this copy step is unnecessary.
+
+For the Custom channel, set `custom_firmware_repo` to `Xew1983/meshcore-firmware-updater` (default from 0.1.4) if it was empty.
 
 ## MeshCore auto-pause
 
@@ -109,6 +109,21 @@ Chip and offsets come from per-device metadata (not hard-coded to Heltec V4 for 
 
 ## Install notes (HAOS)
 
-Copy the `meshcore-firmware-updater` folder into the host **addons** directory, refresh the Add-on Store, install, and start. The addon requests `uart` + `usb` device access and `homeassistant_api` for MeshCore pause/resume. Prefer stable `/dev/serial/by-id/…` paths in the UI.
+### Recommended — custom repository (Store updates)
 
-The image builds from the multi-arch Home Assistant Alpine base `ghcr.io/home-assistant/base:3.24` (amd64 + aarch64). There is no `build.yaml`; Supervisor uses the Dockerfile `BUILD_FROM` default. After updating files under `/addons`, open the addon → **Rebuild** (or uninstall/reinstall) so the new image is built.
+1. Settings → Add-ons → Add-on Store → ⋮ → **Repositories**.
+2. Add `https://github.com/Xew1983/meshcore-firmware-updater`.
+3. Install **MeshCore Firmware Updater**, then Start.
+4. Later updates: Store → ⋮ → **Check for updates** → **Update** on the add-on after we bump `config.yaml` `version` on GitHub `main`.
+
+No copy into `/addons` is required. Supervisor clones the GitHub repo and compares add-on versions.
+
+### Legacy — local `/addons` folder
+
+Copy the `meshcore-firmware-updater` folder into the host **addons** directory, refresh the Add-on Store, install, and start. After pulling new files, open the add-on → **Rebuild**. Prefer migrating to the GitHub repository above so updates appear automatically.
+
+### Runtime
+
+The add-on requests `uart` + `usb` device access and `homeassistant_api` for MeshCore pause/resume. Prefer stable `/dev/serial/by-id/…` paths in the UI.
+
+The image builds from the multi-arch Home Assistant Alpine base `ghcr.io/home-assistant/base:3.24` (amd64 + aarch64). There is no `build.yaml`; Supervisor uses the Dockerfile `BUILD_FROM` default.

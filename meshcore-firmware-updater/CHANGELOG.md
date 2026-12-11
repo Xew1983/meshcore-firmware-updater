@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.4
+
+- Home Assistant Add-on Store packaging: `repository.yaml` and add-on `url` point at the public GitHub repo.
+- Document Store install (`https://github.com/Xew1983/meshcore-firmware-updater`); filesystem `/addons` copy no longer required for updates.
+- Default `custom_firmware_repo` to `Xew1983/meshcore-firmware-updater`.
+- Dual-remote sync helper (`scripts/sync-github.sh`) + agent guidance so Origin and GitHub stay aligned.
+
 ## 0.1.3
 
 - Custom (HA Display) firmware channel for **Heltec V4 OLED USB** only (`heltec_v4`).
