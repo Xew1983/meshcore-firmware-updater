@@ -27,6 +27,10 @@ git push origin main && git push github main
 
 Origin cannot trigger GitHub Actions by itself. After syncing `main` to GitHub, run firmware build workflows on GitHub if needed.
 
+## UI language
+
+Addon UI and user-facing texts (ingress HTML/JS, status/errors, `config.yaml` name/description/panel_title, DOCS/README install bits) are **German only**. Keep new user-visible strings in German; technical IDs/slugs stay English.
+
 ## HA store updates
 
 Supervisor polls the **GitHub** git repo. Bump `meshcore-firmware-updater/config.yaml` `version`, push to **GitHub `main`**, then users see an update in the Add-on Store (Check for updates).

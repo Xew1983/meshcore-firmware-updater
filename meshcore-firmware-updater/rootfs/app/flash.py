@@ -109,7 +109,7 @@ def plan_flash(
                 "-b",
                 "115200",
             ],
-            "notes": meta.notes or "nRF52 serial DFU via adafruit-nrfutil.",
+            "notes": meta.notes or "nRF52-Serien-DFU über adafruit-nrfutil.",
         }
 
     return {
@@ -122,8 +122,8 @@ def plan_flash(
         "command_preview": [],
         "notes": (
             meta.notes
-            or f"Automatic flash not supported for method={method}, kind={kind}. "
-            "UF2 devices need mass-storage bootloader mode; HEX needs a dedicated STM32 tool."
+            or f"Automatisches Flashen nicht unterstützt für method={method}, kind={kind}. "
+            "UF2-Geräte brauchen Massenspeicher-Bootloader-Modus; HEX braucht ein STM32-Werkzeug."
         ),
     }
 
@@ -166,7 +166,7 @@ async def _stream_process(cmd: list[str]) -> AsyncIterator[str]:
     code = await proc.wait()
     yield f"\n[exit {code}]\n"
     if code != 0:
-        raise RuntimeError(f"Command failed with exit code {code}")
+        raise RuntimeError(f"Befehl fehlgeschlagen mit Exit-Code {code}")
 
 
 async def run_flash(
@@ -181,12 +181,12 @@ async def run_flash(
         yield f"ERROR: {plan['notes']}\n"
         raise RuntimeError(plan["notes"])
 
-    yield f"Device meta: chip={plan.get('chip')} method={plan['method']} kind={plan['kind']}\n"
-    yield f"Image: {path} ({path.stat().st_size} bytes)\n"
+    yield f"Geräte-Meta: chip={plan.get('chip')} method={plan['method']} kind={plan['kind']}\n"
+    yield f"Image: {path} ({path.stat().st_size} Bytes)\n"
     yield f"SHA-256: {file_sha256(path)}\n"
-    yield "Serial port must be free (MeshCore auto-pause or manual disable).\n"
+    yield "Serieller Port muss frei sein (MeshCore Auto-Pause oder manuelle Deaktivierung).\n"
     if plan.get("identity_risk"):
-        yield "WARNING: Merged image or erase may wipe MeshCore identity / settings.\n"
+        yield "WARNUNG: Merged-Image oder Löschen kann MeshCore-Identität / Einstellungen löschen.\n"
 
     if plan["method"] == "esptool":
         chip = plan["chip"]
@@ -206,15 +206,15 @@ async def run_flash(
         write_cmd = common + ["write_flash", "-z", offset, str(path)]
         async for line in _stream_process(write_cmd):
             yield line
-        yield "Flash completed.\n"
-        yield "Next: unplug/replug if needed; MeshCore will be restarted if auto-pause ran.\n"
+        yield "Flash abgeschlossen.\n"
+        yield "Als Nächstes: ggf. aus-/einstecken; MeshCore wird neu gestartet, falls Auto-Pause lief.\n"
         return
 
     if plan["method"] == "nrfutil":
         nrf = shutil.which("adafruit-nrfutil")
         if not nrf:
-            yield "ERROR: adafruit-nrfutil not found in container.\n"
-            raise RuntimeError("adafruit-nrfutil missing")
+            yield "FEHLER: adafruit-nrfutil im Container nicht gefunden.\n"
+            raise RuntimeError("adafruit-nrfutil fehlt")
         cmd = [
             nrf,
             "dfu",
@@ -228,8 +228,8 @@ async def run_flash(
         ]
         async for line in _stream_process(cmd):
             yield line
-        yield "DFU completed.\n"
-        yield "Next: MeshCore will be restarted if auto-pause ran.\n"
+        yield "DFU abgeschlossen.\n"
+        yield "Als Nächstes: MeshCore wird neu gestartet, falls Auto-Pause lief.\n"
         return
 
-    raise RuntimeError(f"Unsupported flash method: {plan['method']}")
+    raise RuntimeError(f"Nicht unterstützte Flash-Methode: {plan['method']}")

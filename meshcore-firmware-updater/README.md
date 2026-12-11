@@ -1,9 +1,9 @@
-# MeshCore Firmware Updater (HA addon)
+# MeshCore Firmware-Updater (HA-Add-on)
 
 Slug: `meshcore_firmware_updater`  
-Version: **0.1.7**  
-Ingress panel: **MeshCore Flasher**
+Version: **0.1.8**  
+Ingress-Panel: **MeshCore-Flasher**
 
-Official USB companion catalog, **Custom (HA Display)** for Heltec V4 OLED USB, local upload, MeshCore auto-pause around flash.
+Offizieller USB-Companion-Katalog, **Custom (HA Display)** für Heltec V4 OLED USB, lokaler Upload, MeshCore-Auto-Pause rund ums Flashen.
 
-**Install:** add `https://github.com/Xew1983/meshcore-firmware-updater` under Add-on Store → Repositories, then Install from the Store. See repository root `README.md` and `DOCS.md`.
+**Installation:** `https://github.com/Xew1983/meshcore-firmware-updater` unter Add-on-Store → Repositories hinzufügen, dann aus dem Store installieren. Siehe Repository-Root `README.md` und `DOCS.md`.

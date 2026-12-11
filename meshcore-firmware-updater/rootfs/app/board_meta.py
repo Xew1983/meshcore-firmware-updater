@@ -88,7 +88,7 @@ _add(
     "T3 STM32",
     "stm32",
     "hex",
-    notes="STM32 HEX flash is not automated in this addon yet.",
+    notes="STM32-HEX-Flash ist in diesem Add-on noch nicht automatisiert.",
 )
 
 # --- RAK / Seeed / others ---
@@ -103,7 +103,7 @@ _add(
     "RAK 3x72",
     "stm32",
     "hex",
-    notes="STM32 HEX flash is not automated in this addon yet.",
+    notes="STM32-HEX-Flash ist in diesem Add-on noch nicht automatisiert.",
 )
 
 _add("Xiao_S3", "Seeed", "XIAO ESP32S3", "esp32s3", "esptool")
@@ -121,7 +121,7 @@ _add(
     "Wio-E5",
     "stm32",
     "hex",
-    notes="STM32 HEX flash is not automated in this addon yet.",
+    notes="STM32-HEX-Flash ist in diesem Add-on noch nicht automatisiert.",
 )
 _add(
     "wio-e5-mini",
@@ -129,7 +129,7 @@ _add(
     "Wio-E5 mini",
     "stm32",
     "hex",
-    notes="STM32 HEX flash is not automated in this addon yet.",
+    notes="STM32-HEX-Flash ist in diesem Add-on noch nicht automatisiert.",
 )
 
 _add("Ebyte_EoRa-S3", "Ebyte", "EoRa-S3", "esp32s3", "esptool")
@@ -170,7 +170,7 @@ _add(
     "Tiny Relay",
     "stm32",
     "hex",
-    notes="STM32 HEX flash is not automated in this addon yet.",
+    notes="STM32-HEX-Flash ist in diesem Add-on noch nicht automatisiert.",
 )
 _add(
     "nucleo_wl55jc",
@@ -178,7 +178,7 @@ _add(
     "Nucleo WL55JC",
     "stm32",
     "hex",
-    notes="STM32 HEX flash is not automated in this addon yet.",
+    notes="STM32-HEX-Flash ist in diesem Add-on noch nicht automatisiert.",
 )
 
 for p, dbm in (
@@ -290,7 +290,7 @@ def resolve_board(filename: str) -> BoardMeta:
             display_name=filename,
             chip=chip,
             flash_method=method,
-            notes="Could not parse device prefix from filename.",
+            notes="Gerätepräfix aus Dateiname konnte nicht gelesen werden.",
         )
 
     key = normalize_prefix(prefix)
@@ -326,7 +326,7 @@ def resolve_board(filename: str) -> BoardMeta:
         display_name=_title_from_prefix(prefix),
         chip=chip,
         flash_method=method,
-        notes="Inferred from asset name; verify chip before flashing.",
+        notes="Aus Asset-Namen abgeleitet; Chip vor dem Flashen prüfen.",
     )
 
 

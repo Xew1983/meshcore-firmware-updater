@@ -73,8 +73,8 @@ async def list_meshcore_entries(token: Optional[str] = None) -> list[dict[str, A
     token = token or supervisor_token()
     if not token:
         raise RuntimeError(
-            "No SUPERVISOR_TOKEN/HASSIO_TOKEN — addon needs homeassistant_api "
-            "and must run under HAOS Supervisor."
+            "Kein SUPERVISOR_TOKEN/HASSIO_TOKEN — Add-on benötigt homeassistant_api "
+            "und muss unter dem HAOS-Supervisor laufen."
         )
     entries: list[dict[str, Any]] = []
     async with httpx.AsyncClient(timeout=20.0) as client:
@@ -87,8 +87,8 @@ async def list_meshcore_entries(token: Optional[str] = None) -> list[dict[str, A
             )
             if resp.status_code == 401:
                 raise RuntimeError(
-                    "Home Assistant API unauthorized. Ensure config.yaml has "
-                    "homeassistant_api: true and rebuild the addon."
+                    "Home-Assistant-API nicht autorisiert. Stellen Sie sicher, dass config.yaml "
+                    "homeassistant_api: true hat, und bauen Sie das Add-on neu."
                 )
             resp.raise_for_status()
             data = resp.json()
@@ -99,20 +99,20 @@ async def list_meshcore_entries(token: Optional[str] = None) -> list[dict[str, A
 
 async def _ws_call(token: str, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
     if websockets is None:
-        raise RuntimeError("websockets package missing in addon image")
+        raise RuntimeError("websockets-Paket fehlt im Add-on-Image")
 
     url = core_ws_url()
     results: list[dict[str, Any]] = []
     async with websockets.connect(url, open_timeout=15, close_timeout=10) as ws:
         hello = json.loads(await asyncio.wait_for(ws.recv(), timeout=15))
         if hello.get("type") != "auth_required":
-            raise RuntimeError(f"Unexpected HA websocket hello: {hello}")
+            raise RuntimeError(f"Unerwartetes HA-WebSocket-Hello: {hello}")
 
         await ws.send(json.dumps({"type": "auth", "access_token": token}))
         auth = json.loads(await asyncio.wait_for(ws.recv(), timeout=15))
         if auth.get("type") != "auth_ok":
             raise RuntimeError(
-                f"HA websocket auth failed: {auth.get('message') or auth}"
+                f"HA-WebSocket-Auth fehlgeschlagen: {auth.get('message') or auth}"
             )
 
         next_id = 1
@@ -140,7 +140,7 @@ async def set_entry_disabled(
     """disabled_by='user' to pause; None to re-enable."""
     token = token or supervisor_token()
     if not token:
-        raise RuntimeError("No SUPERVISOR_TOKEN available")
+        raise RuntimeError("Kein SUPERVISOR_TOKEN verfügbar")
     replies = await _ws_call(
         token,
         [
@@ -161,21 +161,21 @@ async def pause_meshcore() -> PauseResult:
         return PauseResult(
             ok=False,
             message=(
-                "Cannot auto-pause MeshCore: SUPERVISOR_TOKEN missing. "
-                "Rebuild with homeassistant_api: true, or pause MeshCore manually."
+                "MeshCore kann nicht automatisch pausiert werden: SUPERVISOR_TOKEN fehlt. "
+                "Mit homeassistant_api: true neu bauen oder MeshCore manuell pausieren."
             ),
         )
 
     try:
         entries = await list_meshcore_entries(token)
     except Exception as exc:  # noqa: BLE001
-        return PauseResult(ok=False, message=f"Failed to list MeshCore entries: {exc}")
+        return PauseResult(ok=False, message=f"MeshCore-Einträge konnten nicht gelesen werden: {exc}")
 
     if not entries:
         return PauseResult(
             ok=True,
-            message="No MeshCore config entries found — nothing to pause.",
-            details=["domain meshcore not configured"],
+            message="Keine MeshCore-Config-Einträge gefunden — nichts zu pausieren.",
+            details=["Domain meshcore nicht konfiguriert"],
         )
 
     paused: list[str] = []
@@ -189,11 +189,11 @@ async def pause_meshcore() -> PauseResult:
         disabled_by = entry.get("disabled_by")
         if not entry_id:
             skipped.append(str(title))
-            details.append(f"skip {title}: missing entry_id")
+            details.append(f"überspringe {title}: entry_id fehlt")
             continue
         if disabled_by:
             skipped.append(entry_id)
-            details.append(f"skip {title} ({entry_id}): already disabled_by={disabled_by}")
+            details.append(f"überspringe {title} ({entry_id}): bereits disabled_by={disabled_by}")
             continue
         try:
             reply = await set_entry_disabled(entry_id, "user", token=token)
@@ -201,17 +201,17 @@ async def pause_meshcore() -> PauseResult:
                 err = reply.get("error") or reply
                 return PauseResult(
                     ok=False,
-                    message=f"Failed to disable MeshCore entry {title}: {err}",
+                    message=f"MeshCore-Eintrag {title} konnte nicht deaktiviert werden: {err}",
                     paused_entry_ids=paused,
                     skipped=skipped,
-                    details=details + [f"disable failed for {entry_id}: {err}"],
+                    details=details + [f"Deaktivieren fehlgeschlagen für {entry_id}: {err}"],
                 )
             paused.append(entry_id)
-            details.append(f"disabled {domain}/{title} ({entry_id})")
+            details.append(f"deaktiviert {domain}/{title} ({entry_id})")
         except Exception as exc:  # noqa: BLE001
             return PauseResult(
                 ok=False,
-                message=f"Failed to disable MeshCore entry {title}: {exc}",
+                message=f"MeshCore-Eintrag {title} konnte nicht deaktiviert werden: {exc}",
                 paused_entry_ids=paused,
                 skipped=skipped,
                 details=details,
@@ -223,9 +223,9 @@ async def pause_meshcore() -> PauseResult:
     return PauseResult(
         ok=True,
         message=(
-            f"Paused {len(paused)} MeshCore entry(ies)."
+            f"{len(paused)} MeshCore-Eintrag/-Einträge pausiert."
             if paused
-            else "MeshCore entries already disabled — nothing to pause."
+            else "MeshCore-Einträge bereits deaktiviert — nichts zu pausieren."
         ),
         paused_entry_ids=paused,
         skipped=skipped,
@@ -236,13 +236,13 @@ async def pause_meshcore() -> PauseResult:
 async def resume_meshcore(entry_ids: list[str]) -> PauseResult:
     """Re-enable previously disabled meshcore config entries."""
     if not entry_ids:
-        return PauseResult(ok=True, message="Nothing to restart.")
+        return PauseResult(ok=True, message="Nichts neu zu starten.")
 
     token = supervisor_token()
     if not token:
         return PauseResult(
             ok=False,
-            message="Cannot restart MeshCore: SUPERVISOR_TOKEN missing.",
+            message="MeshCore kann nicht neu gestartet werden: SUPERVISOR_TOKEN fehlt.",
             paused_entry_ids=entry_ids,
         )
 
@@ -256,25 +256,25 @@ async def resume_meshcore(entry_ids: list[str]) -> PauseResult:
             if not reply.get("success"):
                 err = reply.get("error") or reply
                 errors.append(f"{entry_id}: {err}")
-                details.append(f"enable failed {entry_id}: {err}")
+                details.append(f"Aktivieren fehlgeschlagen {entry_id}: {err}")
                 continue
             restored.append(entry_id)
-            details.append(f"re-enabled {entry_id}")
+            details.append(f"wieder aktiviert {entry_id}")
         except Exception as exc:  # noqa: BLE001
             errors.append(f"{entry_id}: {exc}")
-            details.append(f"enable exception {entry_id}: {exc}")
+            details.append(f"Aktivierungs-Ausnahme {entry_id}: {exc}")
 
     if errors:
         return PauseResult(
             ok=False,
-            message="Failed to restart some MeshCore entries: " + "; ".join(errors),
+            message="Einige MeshCore-Einträge konnten nicht neu gestartet werden: " + "; ".join(errors),
             paused_entry_ids=restored,
             details=details,
         )
 
     return PauseResult(
         ok=True,
-        message=f"Restarted {len(restored)} MeshCore entry(ies).",
+        message=f"{len(restored)} MeshCore-Eintrag/-Einträge neu gestartet.",
         paused_entry_ids=restored,
         details=details,
     )

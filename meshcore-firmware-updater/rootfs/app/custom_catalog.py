@@ -144,9 +144,9 @@ def build_custom_tree(releases: list[dict], repo: str) -> dict[str, Any]:
         "app_offset": meta.app_offset,
         "merged_offset": meta.merged_offset,
         "notes": (
-            "Custom HA Display channel: always-on OLED (AUTO_OFF_MILLIS=0 + "
-            "KEEP_DISPLAY_ON_USB) and HA unread/mail overlay. Official MeshCore "
-            "images stay on the Official channel."
+            "Custom-HA-Display-Kanal: Always-on-OLED (AUTO_OFF_MILLIS=0 + "
+            "KEEP_DISPLAY_ON_USB) und HA-Ungelesen/Mail-Overlay. Offizielle MeshCore-"
+            "Images bleiben im Kanal Offizielle Version."
         ),
         "versions": version_list,
     }
@@ -155,8 +155,8 @@ def build_custom_tree(releases: list[dict], repo: str) -> dict[str, Any]:
         "channel": "custom_ha_display",
         "source": f"https://github.com/{repo}/releases" if repo else "",
         "repo": repo,
-        "filter": f"{CUSTOM_BOARD_PREFIX} + {HA_DISPLAY_MARKER} only",
-        "scope": "Heltec V4 OLED companion USB only",
+        "filter": f"nur {CUSTOM_BOARD_PREFIX} + {HA_DISPLAY_MARKER}",
+        "scope": "Nur Heltec V4 OLED Companion USB",
         "configured": bool(repo),
         "device": device,
         "version_count": len(version_list),
@@ -178,8 +178,8 @@ async def get_custom_catalog(force: bool = False) -> dict[str, Any]:
     if not repo:
         tree = build_custom_tree([], "")
         tree["message"] = (
-            "Set addon option custom_firmware_repo (owner/name) to a GitHub "
-            "repository that publishes heltec_v4_companion_radio_usb-*-ha-display.bin releases."
+            "Add-on-Option custom_firmware_repo (owner/name) auf ein GitHub-"
+            "Repository setzen, das heltec_v4_companion_radio_usb-*-ha-display.bin veröffentlicht."
         )
         _cache["ts"] = now
         _cache["repo"] = repo
@@ -191,9 +191,9 @@ async def get_custom_catalog(force: bool = False) -> dict[str, Any]:
     tree = build_custom_tree(releases, repo)
     if tree["asset_count"] == 0:
         tree["message"] = (
-            f"No HA Display assets found in {repo}. "
-            f"Expected names like {CUSTOM_BOARD_PREFIX}-vX.Y.Z-ha-display.bin "
-            f"(optional -merged). Publish via the build-heltec-v4-ha-display workflow."
+            f"Keine HA-Display-Assets in {repo} gefunden. "
+            f"Erwartete Namen wie {CUSTOM_BOARD_PREFIX}-vX.Y.Z-ha-display.bin "
+            f"(optional -merged). Über den Workflow build-heltec-v4-ha-display veröffentlichen."
         )
     _cache["ts"] = now
     _cache["repo"] = repo

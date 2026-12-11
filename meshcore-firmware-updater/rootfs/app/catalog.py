@@ -153,7 +153,7 @@ def build_tree(releases: list[dict]) -> dict[str, Any]:
     device_count = sum(len(m["devices"]) for m in result_mfrs)
     return {
         "source": f"https://github.com/{REPO}/releases",
-        "filter": "companion_radio_usb only (BLE excluded)",
+        "filter": "nur companion_radio_usb (BLE ausgeschlossen)",
         "manufacturer_count": len(result_mfrs),
         "device_count": device_count,
         "manufacturers": result_mfrs,

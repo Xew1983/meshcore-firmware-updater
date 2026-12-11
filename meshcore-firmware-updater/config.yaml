@@ -1,9 +1,10 @@
-name: "MeshCore Firmware Updater"
-version: "0.1.7"
+name: "MeshCore Firmware-Updater"
+version: "0.1.8"
 slug: meshcore_firmware_updater
 description: >-
-  Download official MeshCore USB companion firmware, Custom HA Display builds
-  (Heltec V4 OLED USB), or upload a local image, then flash over USB from HAOS.
+  Offizielle MeshCore-USB-Companion-Firmware, Custom-HA-Display-Builds
+  (Heltec V4 OLED USB) oder ein lokales Image herunterladen und unter HAOS
+  per USB flashen.
 url: "https://github.com/Xew1983/meshcore-firmware-updater"
 arch:
   - aarch64
@@ -17,7 +18,7 @@ ingress: true
 ingress_port: 8099
 ingress_stream: true
 panel_icon: mdi:chip
-panel_title: MeshCore Flasher
+panel_title: MeshCore-Flasher
 panel_admin: true
 uart: true
 usb: true

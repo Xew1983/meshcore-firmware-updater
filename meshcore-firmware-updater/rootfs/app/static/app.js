@@ -49,19 +49,19 @@
     try {
       const data = await fetchJson("api/meshcore/status");
       if (!data.ha_available) {
-        el.textContent = data.message || "Home Assistant API not available.";
+        el.textContent = data.message || "Home-Assistant-API nicht verfügbar.";
         return;
       }
       if (!data.ok) {
-        el.textContent = `MeshCore status error: ${data.message}`;
+        el.textContent = `MeshCore-Statusfehler: ${data.message}`;
         return;
       }
       const enabled = (data.entries || []).filter((e) => !e.disabled_by);
       const disabled = (data.entries || []).filter((e) => e.disabled_by);
       el.textContent =
-        `${data.entries.length} MeshCore entry(ies): ${enabled.length} enabled, ${disabled.length} disabled.`;
+        `${data.entries.length} MeshCore-Eintrag/-Einträge: ${enabled.length} aktiv, ${disabled.length} deaktiviert.`;
     } catch (e) {
-      el.textContent = `Could not query MeshCore: ${e.message}`;
+      el.textContent = `MeshCore konnte nicht abgefragt werden: ${e.message}`;
     }
   }
 
@@ -73,7 +73,7 @@
     if (!data.ports.length) {
       const opt = document.createElement("option");
       opt.value = "";
-      opt.textContent = "No serial ports found";
+      opt.textContent = "Keine seriellen Ports gefunden";
       sel.appendChild(opt);
       return;
     }
@@ -173,7 +173,7 @@
       const opt = document.createElement("option");
       opt.value = a.name;
       const sizeKb = Math.round((a.size || 0) / 1024);
-      const flag = a.flashable ? "" : " [manual/limited]";
+      const flag = a.flashable ? "" : " [manuell/eingeschränkt]";
       opt.textContent = `${a.kind}: ${a.name} (${sizeKb} KiB)${flag}`;
       sel.appendChild(opt);
     }
@@ -186,7 +186,7 @@
       el.textContent = "";
       return;
     }
-    el.textContent = `Chip: ${d.chip} · Method: ${d.flash_method} · App offset: ${d.app_offset} · Merged: ${d.merged_offset}${d.notes ? ` · ${d.notes}` : ""}`;
+    el.textContent = `Chip: ${d.chip} · Methode: ${d.flash_method} · App-Offset: ${d.app_offset} · Merged: ${d.merged_offset}${d.notes ? ` · ${d.notes}` : ""}`;
   }
 
   function fillCustomVersions() {
@@ -196,7 +196,7 @@
     if (!versions.length) {
       const opt = document.createElement("option");
       opt.value = "";
-      opt.textContent = "No custom versions found";
+      opt.textContent = "Keine Custom-Versionen gefunden";
       sel.appendChild(opt);
       fillCustomAssets();
       return;
@@ -226,7 +226,7 @@
     if (!assets.length) {
       const opt = document.createElement("option");
       opt.value = "";
-      opt.textContent = "No assets";
+      opt.textContent = "Keine Assets";
       sel.appendChild(opt);
       return;
     }
@@ -246,21 +246,21 @@
       el.textContent = "";
       return;
     }
-    el.textContent = `Chip: ${d.chip} · Method: ${d.flash_method} · App offset: ${d.app_offset} · ${d.notes || ""}`;
+    el.textContent = `Chip: ${d.chip} · Methode: ${d.flash_method} · App-Offset: ${d.app_offset} · ${d.notes || ""}`;
   }
 
   async function loadCatalog(refresh = false) {
-    setStatus(refresh ? "Refreshing catalog…" : "Loading catalog…");
+    setStatus(refresh ? "Katalog wird aktualisiert…" : "Katalog wird geladen…");
     const q = refresh ? "api/catalog?refresh=true" : "api/catalog";
     state.catalog = await fetchJson(q);
     $("catalog-stats").textContent =
-      `${state.catalog.manufacturer_count} manufacturers · ${state.catalog.device_count} devices · ${state.catalog.filter}`;
+      `${state.catalog.manufacturer_count} Hersteller · ${state.catalog.device_count} Geräte · ${state.catalog.filter}`;
     fillManufacturers();
-    setStatus("Catalog ready.");
+    setStatus("Katalog bereit.");
   }
 
   async function loadCustomCatalog(refresh = false) {
-    setStatus(refresh ? "Refreshing custom channel…" : "Loading custom channel…");
+    setStatus(refresh ? "Custom-Kanal wird aktualisiert…" : "Custom-Kanal wird geladen…");
     const q = refresh ? "api/catalog/custom?refresh=true" : "api/catalog/custom";
     state.custom = await fetchJson(q);
     const d = state.custom.device;
@@ -268,16 +268,16 @@
     updateCustomMeta();
     fillCustomVersions();
     const bits = [
-      state.custom.configured ? `repo ${state.custom.repo}` : "repo not configured",
-      `${state.custom.version_count || 0} version(s)`,
-      `${state.custom.asset_count || 0} asset(s)`,
+      state.custom.configured ? `Repo ${state.custom.repo}` : "Repo nicht konfiguriert",
+      `${state.custom.version_count || 0} Version(en)`,
+      `${state.custom.asset_count || 0} Asset(s)`,
       state.custom.filter || "",
     ];
     $("custom-stats").textContent = bits.filter(Boolean).join(" · ");
     if (state.custom.message) {
       setStatus(state.custom.message);
     } else {
-      setStatus("Custom channel ready.");
+      setStatus("Custom-Kanal bereit.");
     }
   }
 
@@ -296,7 +296,7 @@
 
   async function onUpload(file) {
     if (!file) return;
-    setStatus("Uploading…");
+    setStatus("Wird hochgeladen…");
     const body = new FormData();
     body.append("file", file);
     const res = await fetch(apiUrl("api/upload"), { method: "POST", body });
@@ -308,9 +308,9 @@
     const m = state.upload.meta;
     const p = state.upload.plan;
     $("upload-meta").textContent =
-      `${file.name} · ${state.upload.size} bytes · ${m.manufacturer} / ${m.display_name} · ${m.chip} / ${m.flash_method}` +
-      (p.ok ? ` · flashable @ ${p.offset || p.kind}` : ` · NOT auto-flashable: ${p.notes}`);
-    setStatus("Upload ready.");
+      `${file.name} · ${state.upload.size} Bytes · ${m.manufacturer} / ${m.display_name} · ${m.chip} / ${m.flash_method}` +
+      (p.ok ? ` · flashbar @ ${p.offset || p.kind}` : ` · NICHT automatisch flashbar: ${p.notes}`);
+    setStatus("Upload bereit.");
   }
 
   function wsUrl(path) {
@@ -321,12 +321,12 @@
 
   function buildPayload({ forceContinue = false } = {}) {
     const port = $("port").value;
-    if (!port) throw new Error("Select a serial port.");
+    if (!port) throw new Error("Bitte einen seriellen Port wählen.");
     const autoPause = $("auto-pause").checked;
     if (!autoPause && !$("confirm-pause").checked) {
-      throw new Error("Confirm MeshCore is paused, or enable automatic pause.");
+      throw new Error("Bestätigen Sie, dass MeshCore pausiert ist, oder aktivieren Sie die automatische Pause.");
     }
-    if (!$("confirm-antenna").checked) throw new Error("Confirm antenna is attached.");
+    if (!$("confirm-antenna").checked) throw new Error("Bestätigen Sie, dass die Antenne angeschlossen ist.");
 
     const erase = $("erase").checked;
     const offset = $("offset").value.trim() || null;
@@ -344,29 +344,29 @@
 
     if (state.source === "official") {
       const asset = $("asset").value;
-      if (!asset) throw new Error("Select an image asset.");
+      if (!asset) throw new Error("Bitte ein Image-Asset wählen.");
       payload.manufacturer = $("manufacturer").value;
       payload.device_id = $("device").value;
       payload.tag = $("version").value;
       payload.asset_name = asset;
       if ((asset.includes("merged") || erase) && !payload.confirm_identity_risk) {
-        throw new Error("Confirm identity risk for merged image or erase.");
+        throw new Error("Identitätsrisiko für Merged-Image oder Löschen bestätigen.");
       }
     } else if (state.source === "custom") {
       const asset = $("custom-asset").value;
-      if (!asset) throw new Error("Select a custom HA Display image.");
+      if (!asset) throw new Error("Bitte ein Custom-HA-Display-Image wählen.");
       payload.manufacturer = "Heltec";
       payload.device_id = state.custom?.device?.id || "heltec_v4";
       payload.tag = $("custom-version").value;
       payload.asset_name = asset;
       if ((asset.includes("merged") || erase) && !payload.confirm_identity_risk) {
-        throw new Error("Confirm identity risk for merged image or erase.");
+        throw new Error("Identitätsrisiko für Merged-Image oder Löschen bestätigen.");
       }
     } else {
-      if (!state.upload?.path) throw new Error("Upload a firmware file first.");
+      if (!state.upload?.path) throw new Error("Bitte zuerst eine Firmware-Datei hochladen.");
       payload.upload_path = state.upload.path;
       if ((state.upload.plan?.identity_risk || erase) && !payload.confirm_identity_risk) {
-        throw new Error("Confirm identity risk for this image/erase.");
+        throw new Error("Identitätsrisiko für dieses Image/Löschen bestätigen.");
       }
     }
     return payload;
@@ -399,12 +399,12 @@
           log(`[error] ${msg.message}\n`);
           setStatus(msg.message);
         } else if (msg.type === "done") {
-          setStatus(msg.ok ? "Flash finished." : "Flash failed.");
+          setStatus(msg.ok ? "Flash abgeschlossen." : "Flash fehlgeschlagen.");
           finish({ ...msg, pauseFailed });
         }
       };
       ws.onerror = () => {
-        if (!settled) reject(new Error("WebSocket error"));
+        if (!settled) reject(new Error("WebSocket-Fehler"));
       };
       ws.onclose = () => finish({ ok: false, pauseFailed });
     });
@@ -413,7 +413,7 @@
   async function startFlash() {
     let payload = buildPayload();
     logEl.textContent = "";
-    setStatus(payload.auto_pause_meshcore ? "Stopping MeshCore…" : "Flashing…");
+    setStatus(payload.auto_pause_meshcore ? "MeshCore wird gestoppt…" : "Wird geflasht…");
     $("flash").disabled = true;
 
     let result = await runFlashWs(payload);
@@ -424,13 +424,13 @@
       !result.ok
     ) {
       const proceed = window.confirm(
-        `Could not automatically pause MeshCore:\n\n${result.pauseFailed.message}\n\n` +
-          "Force continue and flash anyway? The serial port may still be busy."
+        `MeshCore konnte nicht automatisch pausiert werden:\n\n${result.pauseFailed.message}\n\n` +
+          "Trotzdem fortfahren und flashen? Der serielle Port ist möglicherweise noch belegt."
       );
       if (proceed) {
-        log("[ui] User confirmed force continue without pause.\n");
+        log("[ui] Benutzer hat erzwungenes Fortfahren ohne Pause bestätigt.\n");
         payload = buildPayload({ forceContinue: true });
-        setStatus("Flashing (force continue)…");
+        setStatus("Wird geflasht (erzwungenes Fortfahren)…");
         result = await runFlashWs(payload);
       }
     }
@@ -474,6 +474,6 @@
   // Init
   syncPauseUi();
   Promise.all([loadPorts(), loadCatalog(), loadCustomCatalog(), loadMeshcoreStatus()])
-    .then(() => setStatus("Ready."))
+    .then(() => setStatus("Bereit."))
     .catch((e) => setStatus(e.message));
 })();

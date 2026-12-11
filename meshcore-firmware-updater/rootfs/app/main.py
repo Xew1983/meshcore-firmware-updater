@@ -21,9 +21,9 @@ from ha_meshcore import pause_meshcore, resume_meshcore, supervisor_token
 from ports import list_ports
 
 STATIC_DIR = Path(__file__).parent / "static"
-APP_VERSION = "0.1.3"
+APP_VERSION = "0.1.8"
 
-app = FastAPI(title="MeshCore Firmware Updater", version=APP_VERSION)
+app = FastAPI(title="MeshCore Firmware-Updater", version=APP_VERSION)
 ensure_dirs()
 
 
@@ -69,7 +69,7 @@ async def meshcore_status() -> dict[str, Any]:
         return {
             "ok": False,
             "ha_available": False,
-            "message": "Supervisor token missing (homeassistant_api required).",
+            "message": "Supervisor-Token fehlt (homeassistant_api erforderlich).",
             "entries": [],
         }
     try:
@@ -94,7 +94,7 @@ async def meshcore_status() -> dict[str, Any]:
     return {
         "ok": True,
         "ha_available": True,
-        "message": f"{len(slim)} MeshCore entry(ies)",
+        "message": f"{len(slim)} MeshCore-Eintrag/-Einträge",
         "entries": slim,
     }
 
@@ -109,7 +109,7 @@ async def api_catalog(refresh: bool = False) -> dict[str, Any]:
     try:
         tree = await get_catalog(force=refresh)
     except Exception as exc:  # noqa: BLE001
-        raise HTTPException(status_code=502, detail=f"GitHub catalog failed: {exc}") from exc
+        raise HTTPException(status_code=502, detail=f"GitHub-Katalog fehlgeschlagen: {exc}") from exc
     return tree
 
 
@@ -121,7 +121,7 @@ async def api_custom_catalog(refresh: bool = False) -> dict[str, Any]:
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(
             status_code=502,
-            detail=f"Custom HA Display catalog failed: {exc}",
+            detail=f"Custom-HA-Display-Katalog fehlgeschlagen: {exc}",
         ) from exc
     return tree
 
@@ -131,12 +131,12 @@ async def api_upload(file: UploadFile = File(...)) -> dict[str, Any]:
     name = file.filename or "firmware.bin"
     lower = name.lower()
     if not any(lower.endswith(ext) for ext in (".bin", ".zip", ".uf2", ".hex")):
-        raise HTTPException(status_code=400, detail="Only .bin / .zip / .uf2 / .hex allowed")
+        raise HTTPException(status_code=400, detail="Nur .bin / .zip / .uf2 / .hex erlaubt")
     data = await file.read()
     if not data:
-        raise HTTPException(status_code=400, detail="Empty upload")
+        raise HTTPException(status_code=400, detail="Leerer Upload")
     if len(data) > 32 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="File too large (max 32 MiB)")
+        raise HTTPException(status_code=400, detail="Datei zu groß (max. 32 MiB)")
     path = await save_upload(name, data)
     meta = resolve_board(name)
     plan = plan_flash(path, meta=meta)
@@ -179,44 +179,44 @@ def _meta_from_device(manufacturer: str, device: dict) -> BoardMeta:
 async def _resolve_image(req: FlashRequest):
     if req.source == "upload":
         if not req.upload_path:
-            raise HTTPException(status_code=400, detail="upload_path required")
+            raise HTTPException(status_code=400, detail="upload_path erforderlich")
         path = Path(req.upload_path)
         if not path.exists():
-            raise HTTPException(status_code=404, detail="Upload not found")
+            raise HTTPException(status_code=404, detail="Upload nicht gefunden")
         # Confine to upload dir
         upload_root = Path(os.environ.get("UPLOAD_DIR", "/data/uploads")).resolve()
         try:
             path.resolve().relative_to(upload_root)
         except ValueError as exc:
-            raise HTTPException(status_code=400, detail="Invalid upload path") from exc
+            raise HTTPException(status_code=400, detail="Ungültiger Upload-Pfad") from exc
         return path, resolve_board(path.name)
 
     if req.source == "custom":
         if not all([req.tag, req.asset_name]):
-            raise HTTPException(status_code=400, detail="tag and asset_name required for custom channel")
+            raise HTTPException(status_code=400, detail="tag und asset_name für Custom-Kanal erforderlich")
         # Locked scope: Heltec V4 OLED USB only
         device_id = req.device_id or CUSTOM_DEVICE_ID
         if device_id != CUSTOM_DEVICE_ID:
             raise HTTPException(
                 status_code=400,
-                detail=f"Custom HA Display channel only supports {CUSTOM_DEVICE_ID}",
+                detail=f"Custom-HA-Display-Kanal unterstützt nur {CUSTOM_DEVICE_ID}",
             )
         tree = await get_custom_catalog()
         hit = find_custom_asset(tree, req.tag, req.asset_name)
         if not hit:
-            raise HTTPException(status_code=404, detail="Asset not found in custom HA Display catalog")
+            raise HTTPException(status_code=404, detail="Asset im Custom-HA-Display-Katalog nicht gefunden")
         url = hit["asset"]["url"]
         if not url:
-            raise HTTPException(status_code=404, detail="Custom asset has no download URL")
+            raise HTTPException(status_code=404, detail="Custom-Asset hat keine Download-URL")
         path = await download_asset(url, req.asset_name)
         return path, _meta_from_device(hit["manufacturer"], hit["device"])
 
     if not all([req.manufacturer, req.device_id, req.tag, req.asset_name]):
-        raise HTTPException(status_code=400, detail="manufacturer, device_id, tag, asset_name required")
+        raise HTTPException(status_code=400, detail="manufacturer, device_id, tag, asset_name erforderlich")
     tree = await get_catalog()
     hit = find_asset(tree, req.manufacturer, req.device_id, req.tag, req.asset_name)
     if not hit:
-        raise HTTPException(status_code=404, detail="Asset not found in catalog")
+        raise HTTPException(status_code=404, detail="Asset im Katalog nicht gefunden")
     url = hit["asset"]["url"]
     path = await download_asset(url, req.asset_name)
     return path, _meta_from_device(hit["manufacturer"], hit["device"])
@@ -226,7 +226,7 @@ async def _resume_and_log(ws: WebSocket, paused_ids: list[str], flash_ok: bool) 
     if not paused_ids:
         return
     try:
-        await ws.send_json({"type": "status", "message": "Restarting MeshCore…"})
+        await ws.send_json({"type": "status", "message": "MeshCore wird neu gestartet…"})
     except Exception:  # noqa: BLE001
         return
     try:
@@ -239,14 +239,14 @@ async def _resume_and_log(ws: WebSocket, paused_ids: list[str], flash_ok: bool) 
                 {
                     "type": "error",
                     "message": (
-                        f"Flash {'succeeded' if flash_ok else 'ended'} but "
-                        f"MeshCore restart failed: {resume.message}"
+                        f"Flash {'erfolgreich' if flash_ok else 'beendet'}, aber "
+                        f"MeshCore-Neustart fehlgeschlagen: {resume.message}"
                     ),
                 }
             )
     except Exception as exc:  # noqa: BLE001
         try:
-            await ws.send_json({"type": "error", "message": f"MeshCore restart failed: {exc}"})
+            await ws.send_json({"type": "error", "message": f"MeshCore-Neustart fehlgeschlagen: {exc}"})
         except Exception:  # noqa: BLE001
             pass
 
@@ -266,13 +266,13 @@ async def ws_flash(ws: WebSocket) -> None:
             await ws.send_json(
                 {
                     "type": "error",
-                    "message": "Confirm MeshCore is paused, or enable automatic pause.",
+                    "message": "Bestätigen Sie, dass MeshCore pausiert ist, oder aktivieren Sie die automatische Pause.",
                 }
             )
             return
 
         if not req.confirm_antenna:
-            await ws.send_json({"type": "error", "message": "Confirm antenna is attached."})
+            await ws.send_json({"type": "error", "message": "Bestätigen Sie, dass die Antenne angeschlossen ist."})
             return
 
         path, meta = await _resolve_image(req)
@@ -281,16 +281,16 @@ async def ws_flash(ws: WebSocket) -> None:
             await ws.send_json(
                 {
                     "type": "error",
-                    "message": "Identity risk confirmation required for merged image or erase.",
+                    "message": "Bestätigung des Identitätsrisikos für Merged-Image oder Löschen erforderlich.",
                 }
             )
             return
         if not plan.get("ok"):
-            await ws.send_json({"type": "error", "message": plan.get("notes") or "Not flashable"})
+            await ws.send_json({"type": "error", "message": plan.get("notes") or "Nicht flashbar"})
             return
 
         if req.auto_pause_meshcore:
-            await ws.send_json({"type": "status", "message": "Stopping MeshCore…"})
+            await ws.send_json({"type": "status", "message": "MeshCore wird gestoppt…"})
             pause = await pause_meshcore()
             # Track any entries already disabled so finally can restore them.
             paused_ids = list(pause.paused_entry_ids)
@@ -309,8 +309,8 @@ async def ws_flash(ws: WebSocket) -> None:
                         {
                             "type": "error",
                             "message": (
-                                f"Auto-pause failed: {pause.message} "
-                                "Confirm force continue to flash anyway."
+                                f"Auto-Pause fehlgeschlagen: {pause.message} "
+                                "Erzwungenes Fortfahren bestätigen, um trotzdem zu flashen."
                             ),
                         }
                     )
@@ -319,7 +319,7 @@ async def ws_flash(ws: WebSocket) -> None:
                 await ws.send_json(
                     {
                         "type": "log",
-                        "line": "[meshcore] Force continue without successful pause.\n",
+                        "line": "[meshcore] Erzwungenes Fortfahren ohne erfolgreiche Pause.\n",
                     }
                 )
                 # Do not keep partial disables across a forced flash — restore first.
@@ -332,11 +332,11 @@ async def ws_flash(ws: WebSocket) -> None:
             await ws.send_json(
                 {
                     "type": "log",
-                    "line": "[meshcore] Auto-pause off — using manual pause confirmation.\n",
+                    "line": "[meshcore] Auto-Pause aus — manuelle Pause-Bestätigung wird verwendet.\n",
                 }
             )
 
-        await ws.send_json({"type": "status", "message": "starting", "plan": plan})
+        await ws.send_json({"type": "status", "message": "wird gestartet", "plan": plan})
 
         async for line in run_flash(
             port=req.port,

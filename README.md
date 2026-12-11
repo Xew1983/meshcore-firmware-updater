@@ -1,67 +1,67 @@
-# MeshCore Firmware Updater
+# MeshCore Firmware-Updater
 
-Home Assistant OS add-on that downloads official MeshCore **USB companion** firmware and flashes it over USB, flashes **Custom HA Display** builds for Heltec V4 OLED USB, or flashes a `.bin` uploaded from the browser.
+Home-Assistant-OS-Add-on, das offizielle MeshCore-**USB-Companion**-Firmware herunterlädt und per USB flasht, **Custom-HA-Display**-Builds für Heltec V4 OLED USB flasht oder ein aus dem Browser hochgeladenes `.bin` schreibt.
 
-**Add-on repository (GitHub):** https://github.com/Xew1983/meshcore-firmware-updater
+**Add-on-Repository (GitHub):** https://github.com/Xew1983/meshcore-firmware-updater
 
-## Install on HAOS (recommended — Add-on Store)
+## Installation unter HAOS (empfohlen — Add-on-Store)
 
-One-time setup. After this, version bumps on GitHub show up as normal Store updates (no more copying into `/addons`).
+Einmaliges Setup. Danach erscheinen Versionserhöhungen auf GitHub als normale Store-Updates (kein Kopieren mehr nach `/addons`).
 
-1. Settings → Add-ons → Add-on Store → ⋮ → **Repositories**.
-2. Add: `https://github.com/Xew1983/meshcore-firmware-updater`
-3. Close repositories; refresh the Store if needed (**Check for updates**).
-4. Find **MeshCore Firmware Updater** → **Install** → **Start**.
-5. Open the Web UI (or enable *Show in sidebar*).
+1. Einstellungen → Add-ons → Add-on-Store → ⋮ → **Repositories**.
+2. Hinzufügen: `https://github.com/Xew1983/meshcore-firmware-updater`
+3. Repositories schließen; Store ggf. aktualisieren (**Auf Updates prüfen**).
+4. **MeshCore Firmware-Updater** finden → **Installieren** → **Starten**.
+5. Web-UI öffnen (oder *In der Seitenleiste anzeigen* aktivieren).
 
-Optional My Home Assistant link (opens Repositories on your instance):
+Optionaler My-Home-Assistant-Link (öffnet Repositories auf Ihrer Instanz):
 
 [![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FXew1983%2Fmeshcore-firmware-updater)
 
 ### Updates
 
-When we publish a new add-on version (`config.yaml` → `version`) to GitHub `main`, use Add-on Store → ⋮ → **Check for updates**, then **Update** on the add-on. No filesystem copy required.
+Wenn wir eine neue Add-on-Version (`config.yaml` → `version`) auf GitHub `main` veröffentlichen: Add-on-Store → ⋮ → **Auf Updates prüfen**, danach am Add-on **Aktualisieren**. Kein Dateisystem-Kopieren nötig.
 
-### Migrating from a local `/addons` install
+### Migration von einer lokalen `/addons`-Installation
 
-If you previously copied the folder into `/addons/`:
+Falls Sie den Ordner zuvor nach `/addons/` kopiert haben:
 
-1. Note any options you set (especially `custom_firmware_repo`).
-2. Add the GitHub repository above and install from the Store.
-3. Re-apply options, then remove or stop the old local add-on to avoid duplicates.
+1. Notieren Sie gesetzte Optionen (besonders `custom_firmware_repo`).
+2. GitHub-Repository wie oben hinzufügen und aus dem Store installieren.
+3. Optionen erneut setzen, dann das alte lokale Add-on entfernen oder stoppen, um Duplikate zu vermeiden.
 
-## Usage
+## Bedienung
 
-1. Leave **Automatically pause MeshCore during flash** enabled (default). The add-on disables MeshCore config entries before flash and re-enables them after.
-2. Connect the companion via USB; put it in bootloader mode if needed.
-3. Choose **Official** (manufacturer → device → version), **Custom (HA Display)** (Heltec V4 OLED USB only), or **Local upload**.
-4. Confirm safety checks, then flash. Watch the live log (“Stopping MeshCore…”, flash output, “Restarting MeshCore…”).
-5. If auto-pause fails, either fix HA API access / MeshCore state or confirm **force continue**.
+1. **MeshCore während des Flashens automatisch pausieren** eingeschaltet lassen (Standard). Das Add-on deaktiviert MeshCore-Config-Einträge vor dem Flash und aktiviert sie danach wieder.
+2. Companion per USB verbinden; bei Bedarf in den Bootloader-Modus versetzen.
+3. **Offizielle Version** (Hersteller → Gerät → Version), **Custom (HA Display)** (nur Heltec V4 OLED USB) oder **Lokaler Upload** wählen.
+4. Sicherheitschecks bestätigen, dann flashen. Live-Protokoll beobachten („MeshCore wird gestoppt…“, Flash-Ausgabe, „MeshCore wird neu gestartet…“).
+5. Schlägt Auto-Pause fehl: HA-API-/MeshCore-Zustand beheben oder **erzwungenes Fortfahren** bestätigen.
 
 ## Custom HA Display (Heltec V4)
 
-1. Publish `heltec_v4_companion_radio_usb-*-ha-display.bin` via GitHub Actions workflow **Build Heltec V4 HA Display** (default `meshcore_ref=latest` tracks the newest MeshCore `companion-v*` tag; see `patches/heltec-v4-ha-display/`).
-2. Set add-on option `custom_firmware_repo` to `Xew1983/meshcore-firmware-updater` (default in 0.1.4+) or your fork.
-3. UI → **Custom (HA Display)** → select the newest version → flash.
+1. `heltec_v4_companion_radio_usb-*-ha-display.bin` über den GitHub-Actions-Workflow **Build Heltec V4 HA Display** veröffentlichen (Standard `meshcore_ref=latest` folgt dem neuesten MeshCore-`companion-v*`-Tag; siehe `patches/heltec-v4-ha-display/`).
+2. Add-on-Option `custom_firmware_repo` auf `Xew1983/meshcore-firmware-updater` setzen (Standard ab 0.1.4) oder auf Ihren Fork.
+3. UI → **Custom (HA Display)** → neueste Version wählen → flashen.
 
-## Development remotes
+## Entwicklungs-Remotes
 
-| Remote | Role |
+| Remote | Rolle |
 |--------|------|
-| Origin | Cloud / PR source of truth |
-| GitHub | Public mirror + HA Store source |
+| Origin | Cloud-/PR-Quelle der Wahrheit |
+| GitHub | Öffentlicher Spiegel + HA-Store-Quelle |
 
-After updating `main`, push **both** remotes (see `AGENTS.md` and `scripts/sync-github.sh`). HA only sees what is on GitHub.
+Nach Updates an `main` **beide** Remotes pushen (siehe `AGENTS.md` und `scripts/sync-github.sh`). HA sieht nur, was auf GitHub liegt.
 
-## Scope
+## Umfang
 
-- Catalog: all official `companion_radio_usb` assets from [meshcore-dev/MeshCore](https://github.com/meshcore-dev/MeshCore) releases (BLE excluded).
-- Custom channel: Heltec V4 OLED USB HA Display builds only.
-- Serial flash (esptool): ESP32-family `.bin` / `-merged.bin`.
-- nRF52 `.zip` DFU: best-effort via `adafruit-nrfutil` when present.
-- UF2 / HEX targets: listed in the catalog; automatic USB flash may be limited — see DOCS.md.
-- MeshCore pause: HA Core `config_entries/disable` for domain `meshcore` (see DOCS.md).
+- Katalog: alle offiziellen `companion_radio_usb`-Assets aus [meshcore-dev/MeshCore](https://github.com/meshcore-dev/MeshCore)-Releases (BLE ausgeschlossen).
+- Custom-Kanal: nur Heltec-V4-OLED-USB-HA-Display-Builds.
+- Serielles Flashen (esptool): ESP32-Familie `.bin` / `-merged.bin`.
+- nRF52-`.zip`-DFU: best effort über `adafruit-nrfutil`, sofern vorhanden.
+- UF2-/HEX-Ziele: im Katalog gelistet; automatisches USB-Flashen kann eingeschränkt sein — siehe DOCS.md.
+- MeshCore-Pause: HA-Core `config_entries/disable` für Domain `meshcore` (siehe DOCS.md).
 
-## License
+## Lizenz
 
 MIT
