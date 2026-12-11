@@ -1,0 +1,25 @@
+diff --git a/examples/companion_radio/MyMesh.h b/examples/companion_radio/MyMesh.h
+index 944790d..e262985 100644
+--- a/examples/companion_radio/MyMesh.h
++++ b/examples/companion_radio/MyMesh.h
+@@ -11,7 +11,7 @@
+ #endif
+ 
+ #ifndef FIRMWARE_VERSION
+-#define FIRMWARE_VERSION "v1.18.0"
++#define FIRMWARE_VERSION "v1.18.0-ha2"
+ #endif
+ 
+ #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
+@@ -105,6 +105,11 @@ public:
+       virtual void onTraceRecv(mesh::Packet *pkt, uint32_t tag, uint32_t auth_code, uint8_t flags,
+                                const uint8_t *path_snrs, const uint8_t *path_hashes, uint8_t path_len) { }
+       virtual void onRawDataRecv(mesh::Packet *pkt) { }
++      // Home Assistant display overlay (E-Ink companion). unread < 0 = unset / use mesh queue.
++      virtual void setHaUnread(int count) { (void)count; }
++      virtual void setHaMail(bool present) { (void)present; }
++      virtual int getHaUnread() const { return -1; }
++      virtual bool hasHaMail() const { return false; }
+       virtual ~Listener() { }
+   };
+ 

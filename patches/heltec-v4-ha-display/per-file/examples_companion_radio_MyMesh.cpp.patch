@@ -1,0 +1,63 @@
+diff --git a/examples/companion_radio/MyMesh.cpp b/examples/companion_radio/MyMesh.cpp
+index f32ea67..265ecf2 100644
+--- a/examples/companion_radio/MyMesh.cpp
++++ b/examples/companion_radio/MyMesh.cpp
+@@ -2122,6 +2122,58 @@ bool MyMesh::handleCommand(const char* command, uint32_t sender_timestamp, char*
+     return true;
+   }
+ 
++  // Home Assistant → E-Ink display overlay (via CMD_RUN_CLI_COMMAND)
++  if (memcmp(command, "set ha.unread ", 14) == 0) {
++    if (!_listener) {
++      strcpy(reply, "Error, no display");
++      return true;
++    }
++    int n = atoi(&command[14]);
++    if (n < -1) n = -1;
++    if (n > 9999) n = 9999;
++    _listener->setHaUnread(n);
++    sprintf(reply, "> ha.unread is now %d", n);
++    return true;
++  }
++  if (strcmp(command, "get ha.unread") == 0) {
++    if (!_listener) {
++      strcpy(reply, "Error, no display");
++      return true;
++    }
++    sprintf(reply, "> %d", _listener->getHaUnread());
++    return true;
++  }
++  if (memcmp(command, "set ha.mail ", 12) == 0) {
++    if (!_listener) {
++      strcpy(reply, "Error, no display");
++      return true;
++    }
++    const char* v = &command[12];
++    bool present = (atoi(v) != 0) || (strcmp(v, "on") == 0) || (strcmp(v, "true") == 0);
++    if (strcmp(v, "off") == 0 || strcmp(v, "false") == 0) present = false;
++    _listener->setHaMail(present);
++    sprintf(reply, "> ha.mail is now %d", present ? 1 : 0);
++    return true;
++  }
++  if (strcmp(command, "get ha.mail") == 0) {
++    if (!_listener) {
++      strcpy(reply, "Error, no display");
++      return true;
++    }
++    sprintf(reply, "> %d", _listener->hasHaMail() ? 1 : 0);
++    return true;
++  }
++  if (strcmp(command, "set ha.clear") == 0) {
++    if (!_listener) {
++      strcpy(reply, "Error, no display");
++      return true;
++    }
++    _listener->setHaUnread(-1);
++    _listener->setHaMail(false);
++    strcpy(reply, "OK");
++    return true;
++  }
++
+   if (memcmp(command, "set pin ", 8) == 0) {
+     _prefs.ble_pin = atoi(&command[8]);
+     savePrefs();

@@ -1,0 +1,77 @@
+diff --git a/examples/companion_radio/ui-new/UITask.cpp b/examples/companion_radio/ui-new/UITask.cpp
+index bc25de7..0ccaa82 100644
+--- a/examples/companion_radio/ui-new/UITask.cpp
++++ b/examples/companion_radio/ui-new/UITask.cpp
+@@ -284,14 +284,19 @@ public:
+       #ifdef ENABLE_WIFI_INTERFACE
+       // smaller unread message ui for wifi variants
+       display.setTextSize(1);
+-      sprintf(tmp, "Unread Msg: %d", _task->getMsgCount());
++      sprintf(tmp, "Unread Msg: %d", _task->getDisplayMsgCount());
+       display.drawTextCentered(display.width() / 2, 22, tmp);
+       #else
+       // larger unread message ui for non wifi variants
+       display.setTextSize(2);
+-      sprintf(tmp, "MSG: %d", _task->getMsgCount());
++      sprintf(tmp, "MSG: %d", _task->getDisplayMsgCount());
+       display.drawTextCentered(display.width() / 2, 22, tmp);
+       #endif
++      // Briefkasten / mail flag pushed from Home Assistant (large for distance)
++      if (_task->hasHaMail()) {
++        display.setColor(UIColor::primary_txt);
++        display.drawXbm((display.width() - 48) / 2, 40, mail_icon, 48, 48);
++      }
+       #ifdef UI_SHOW_CLOCK
+       display.setTextSize(3);
+       uint32_t now = _rtc->getCurrentTime();
+@@ -315,7 +320,7 @@ public:
+         #ifdef UI_SHOW_CLOCK
+         display.drawTextCentered(display.width() / 2, 110, "< Connected >");
+         #else
+-        display.drawTextCentered(display.width() / 2, 43, "< Connected >");
++        display.drawTextCentered(display.width() / 2, _task->hasHaMail() ? 100 : 43, "< Connected >");
+         #endif
+       } else if (the_mesh.getBLEPin() != 0) { // BT pin
+         display.setColor(UIColor::warning_txt);
+@@ -324,8 +329,8 @@ public:
+         display.setTextSize(1);
+         display.drawTextCentered(display.width() / 2, 110, tmp);
+         #else
+-        display.setTextSize(2);
+-        display.drawTextCentered(display.width() / 2, 43, tmp);
++        display.setTextSize(_task->hasHaMail() ? 1 : 2);
++        display.drawTextCentered(display.width() / 2, _task->hasHaMail() ? 100 : 43, tmp);
+         #endif
+       }
+     } else if (_page == HomePage::RECENT) {
+@@ -764,6 +769,30 @@ void UITask::showAlert(const char* text, int duration_millis) {
+   _alert_expiry = millis() + duration_millis;
+ }
+ 
++void UITask::setHaUnread(int count) {
++  AbstractUITask::setHaUnread(count);
++  gotoHomeScreen();
++  if (_display != NULL) {
++    if (!_display->isOn()) {
++      _display->turnOn();
++    }
++    _auto_off = millis() + AUTO_OFF_MILLIS;
++    _next_refresh = 100;
++  }
++}
++
++void UITask::setHaMail(bool present) {
++  AbstractUITask::setHaMail(present);
++  gotoHomeScreen();
++  if (_display != NULL) {
++    if (!_display->isOn()) {
++      _display->turnOn();
++    }
++    _auto_off = millis() + AUTO_OFF_MILLIS;
++    _next_refresh = 100;
++  }
++}
++
+ void UITask::notify(UIEventType t) {
+ #if defined(PIN_BUZZER)
+ switch(t){

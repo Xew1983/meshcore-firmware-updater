@@ -2,9 +2,48 @@
 
 ## What it does
 
-Lists **all official MeshCore USB companion** firmware images from GitHub releases, grouped by **manufacturer → device**, downloads the selected image, and flashes it over USB from Home Assistant OS. You can also upload a firmware file from the **browser** that is viewing the HA UI.
+Lists **official MeshCore USB companion** firmware images from GitHub releases, grouped by **manufacturer → device**, downloads the selected image, and flashes it over USB from Home Assistant OS.
+
+Also supports:
+
+- **Custom (HA Display)** channel — Heltec V4 OLED USB builds with HA unread/mail OLED overlay + `KEEP_DISPLAY_ON_USB` (see below).
+- **Local upload** — a firmware file from the browser viewing the HA UI.
 
 BLE companion images are **not** listed.
+
+## Custom (HA Display) channel
+
+Scoped to **Heltec WiFi LoRa 32 V4 (OLED) USB** only (`heltec_v4` / `heltec_v4_companion_radio_usb`). Official catalog remains available for every board.
+
+| Addon option | Purpose |
+|--------------|---------|
+| `custom_firmware_repo` | GitHub `owner/name` that publishes HA Display releases |
+| `custom_firmware_tag_prefix` | Prefer releases whose tags start with this prefix (default `ha-display`) |
+| `github_token` | Optional; raises API rate limits for official + custom catalogs |
+
+Assets must match:
+
+`heltec_v4_companion_radio_usb-*-ha-display.bin`
+
+(optional `…-ha-display-merged.bin`). Built by PlatformIO env `heltec_v4_companion_radio_usb_ha` (see repo `patches/heltec-v4-ha-display/` and `.github/workflows/build-heltec-v4-ha-display.yml`).
+
+### Publish the first custom artifact
+
+1. Mirror this Origin repo to GitHub **or** copy `patches/heltec-v4-ha-display/` + the workflow into a GitHub repo you control.
+2. Run Actions → **Build Heltec V4 HA Display** (`workflow_dispatch`, default MeshCore ref `companion-v1.18.0`).
+3. Confirm the release asset name contains `ha-display`.
+4. In the HA addon options set `custom_firmware_repo` to that GitHub `owner/name`.
+5. Rebuild/restart the addon, open the UI → **Custom (HA Display)** → pick version → flash.
+
+Local rebuild without Actions: follow `patches/heltec-v4-ha-display/BUILD.md`, then upload the `.bin` via **Local upload** or attach it to a GitHub Release manually.
+
+### Rebuild the addon on HAOS
+
+1. Copy updated `meshcore-firmware-updater/` into the host `/addons/meshcore-firmware-updater/` (or pull the custom repository).
+2. Add-on Store → refresh if needed.
+3. Open the addon → **Rebuild** (required for 0.1.3 UI/API + new options).
+4. Set `custom_firmware_repo` if using the Custom channel.
+5. Start → open Web UI.
 
 ## MeshCore auto-pause
 
@@ -50,13 +89,14 @@ UI: toggle **Automatically pause MeshCore during flash** (default **on**). Statu
 | `nrfutil` | nRF52 `.zip` | `adafruit-nrfutil` |
 | `uf2` / `hex` | RP2040 UF2, STM32 HEX | Catalog only / manual for now |
 
-Chip and offsets come from per-device metadata (not hard-coded to Heltec V4).
+Chip and offsets come from per-device metadata (not hard-coded to Heltec V4 for the official channel).
 
 ## After flashing
 
 1. Wait for the device to reboot (unplug/replug if needed).
 2. With auto-pause, MeshCore is re-enabled automatically; otherwise re-enable it yourself.
 3. Confirm the companion reconnects in Home Assistant.
+4. For HA Display builds: CLI `set ha.unread 3` / `set ha.mail 1` should update the OLED; display should stay awake while USB-powered.
 
 ## Options
 
@@ -64,6 +104,8 @@ Chip and offsets come from per-device metadata (not hard-coded to Heltec V4).
 |--------|---------|
 | Log level | Addon log verbosity |
 | GitHub token | Optional; raises GitHub API rate limits for catalog/download |
+| Custom firmware repo | `owner/name` for Custom (HA Display) releases |
+| Custom firmware tag prefix | Prefer matching release tags (default `ha-display`) |
 
 ## Install notes (HAOS)
 

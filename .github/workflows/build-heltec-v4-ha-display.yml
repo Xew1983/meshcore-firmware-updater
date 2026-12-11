@@ -1,0 +1,137 @@
+# Build Heltec V4 OLED USB companion with HA display overlay + KEEP_DISPLAY_ON_USB.
+# Publishes a GitHub Release asset for the addon Custom (HA Display) channel.
+#
+# Mirror this Origin repo to GitHub (or copy workflow + patches/) so Actions can run.
+# Manual: workflow_dispatch. Optional: push to patches/** or this file.
+
+name: Build Heltec V4 HA Display
+
+on:
+  workflow_dispatch:
+    inputs:
+      meshcore_ref:
+        description: "MeshCore git ref (tag/commit). Patch is pinned to companion-v1.18.0."
+        required: true
+        default: "companion-v1.18.0"
+      release_tag:
+        description: "GitHub release tag to create/update (empty = ha-display-<run_id>)"
+        required: false
+        default: ""
+      publish_release:
+        description: "Upload firmware.bin to a GitHub Release"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout updater (patches + snippet)
+        uses: actions/checkout@v4
+
+      - name: Checkout MeshCore
+        uses: actions/checkout@v4
+        with:
+          repository: meshcore-dev/MeshCore
+          ref: ${{ inputs.meshcore_ref }}
+          path: MeshCore
+
+      - name: Verify upstream pin
+        working-directory: MeshCore
+        run: |
+          set -euo pipefail
+          EXPECTED="$(tr -d '[:space:]' < ../patches/heltec-v4-ha-display/UPSTREAM_COMMIT.txt)"
+          ACTUAL="$(git rev-parse HEAD)"
+          echo "MeshCore HEAD=$ACTUAL expected_base=$EXPECTED"
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::warning::Ref differs from UPSTREAM_COMMIT.txt — applying patch with 3-way if needed."
+          fi
+
+      - name: Apply HA display overlay patch
+        working-directory: MeshCore
+        run: |
+          set -euo pipefail
+          PATCH="../patches/heltec-v4-ha-display/ha-display-overlay.patch"
+          if git apply --check "$PATCH"; then
+            git apply "$PATCH"
+          else
+            echo "Clean apply failed; trying 3-way…"
+            git apply --3way "$PATCH"
+          fi
+
+      - name: Append PlatformIO HA USB env
+        working-directory: MeshCore
+        run: |
+          set -euo pipefail
+          INI="variants/heltec_v4/platformio.ini"
+          if grep -q '\[env:heltec_v4_companion_radio_usb_ha\]' "$INI"; then
+            echo "Env already present"
+          else
+            printf '\n' >> "$INI"
+            cat ../patches/heltec-v4-ha-display/platformio-heltec-v4-ha-usb.snippet.ini >> "$INI"
+          fi
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install PlatformIO
+        run: pip install -U platformio
+
+      - name: Build heltec_v4_companion_radio_usb_ha
+        working-directory: MeshCore
+        run: pio run -e heltec_v4_companion_radio_usb_ha
+
+      - name: Package artifact name
+        id: pkg
+        working-directory: MeshCore
+        run: |
+          set -euo pipefail
+          DESCRIBE="$(git describe --tags --always)"
+          SHORT="$(git rev-parse --short HEAD)"
+          # Prefer companion version from describe; fallback short sha
+          VER="$(echo "$DESCRIBE" | sed -n 's/.*v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\).*/\1/p' | head -1)"
+          if [ -z "$VER" ]; then VER="unknown"; fi
+          OUT="heltec_v4_companion_radio_usb-v${VER}-${SHORT}-ha-display.bin"
+          SRC=".pio/build/heltec_v4_companion_radio_usb_ha/firmware.bin"
+          test -f "$SRC"
+          mkdir -p ../dist
+          cp "$SRC" "../dist/$OUT"
+          ls -la "../dist/$OUT"
+          echo "asset=$OUT" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "short=$SHORT" >> "$GITHUB_OUTPUT"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: heltec-v4-ha-display-bin
+          path: dist/*.bin
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: ${{ inputs.publish_release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${{ inputs.release_tag }}"
+          if [ -z "$TAG" ]; then
+            TAG="ha-display-v${{ steps.pkg.outputs.version }}-${{ steps.pkg.outputs.short }}"
+          fi
+          ASSET="dist/${{ steps.pkg.outputs.asset }}"
+          TITLE="Heltec V4 HA Display ${TAG}"
+          NOTES="Custom Heltec V4 OLED USB companion (HA unread/mail + KEEP_DISPLAY_ON_USB).
+          Built from meshcore-dev/MeshCore @ ${{ inputs.meshcore_ref }} (${{ steps.pkg.outputs.short }}).
+          PlatformIO env: heltec_v4_companion_radio_usb_ha
+          Flash as update image @ 0x10000 (esptool) via meshcore-firmware-updater Custom (HA Display) channel."
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ASSET" --repo "${{ github.repository }}" --clobber
+          else
+            gh release create "$TAG" "$ASSET" --repo "${{ github.repository }}" --title "$TITLE" --notes "$NOTES"
+          fi
+          echo "Published $ASSET on release $TAG"

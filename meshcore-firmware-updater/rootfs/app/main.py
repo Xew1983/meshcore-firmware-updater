@@ -13,14 +13,15 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from board_meta import resolve_board
+from board_meta import BoardMeta, resolve_board
 from catalog import find_asset, get_catalog
+from custom_catalog import CUSTOM_DEVICE_ID, find_custom_asset, get_custom_catalog
 from flash import download_asset, ensure_dirs, plan_flash, run_flash, save_upload
 from ha_meshcore import pause_meshcore, resume_meshcore, supervisor_token
 from ports import list_ports
 
 STATIC_DIR = Path(__file__).parent / "static"
-APP_VERSION = "0.1.2"
+APP_VERSION = "0.1.3"
 
 app = FastAPI(title="MeshCore Firmware Updater", version=APP_VERSION)
 ensure_dirs()
@@ -28,8 +29,8 @@ ensure_dirs()
 
 class FlashRequest(BaseModel):
     port: str = Field(..., min_length=1)
-    source: str = Field(..., pattern="^(official|upload)$")
-    # official
+    source: str = Field(..., pattern="^(official|custom|upload)$")
+    # official / custom
     manufacturer: Optional[str] = None
     device_id: Optional[str] = None
     tag: Optional[str] = None
@@ -47,11 +48,15 @@ class FlashRequest(BaseModel):
 
 @app.get("/api/health")
 async def health() -> dict[str, Any]:
+    from custom_catalog import custom_repo
+
     return {
         "ok": True,
         "service": "meshcore-firmware-updater",
         "version": APP_VERSION,
         "ha_token_present": bool(supervisor_token()),
+        "custom_firmware_repo": custom_repo() or None,
+        "custom_device_id": CUSTOM_DEVICE_ID,
     }
 
 
@@ -108,6 +113,19 @@ async def api_catalog(refresh: bool = False) -> dict[str, Any]:
     return tree
 
 
+@app.get("/api/catalog/custom")
+async def api_custom_catalog(refresh: bool = False) -> dict[str, Any]:
+    """Heltec V4 OLED USB HA Display channel (GitHub Releases of custom_firmware_repo)."""
+    try:
+        tree = await get_custom_catalog(force=refresh)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(
+            status_code=502,
+            detail=f"Custom HA Display catalog failed: {exc}",
+        ) from exc
+    return tree
+
+
 @app.post("/api/upload")
 async def api_upload(file: UploadFile = File(...)) -> dict[str, Any]:
     name = file.filename or "firmware.bin"
@@ -145,6 +163,19 @@ async def api_plan(req: FlashRequest) -> dict[str, Any]:
     return {"path": str(path), "meta": meta.__dict__, "plan": plan}
 
 
+def _meta_from_device(manufacturer: str, device: dict) -> BoardMeta:
+    return BoardMeta(
+        device_id=device["id"],
+        manufacturer=manufacturer,
+        display_name=device["name"],
+        chip=device["chip"],
+        flash_method=device["flash_method"],
+        app_offset=device.get("app_offset", "0x10000"),
+        merged_offset=device.get("merged_offset", "0x0"),
+        notes=device.get("notes", ""),
+    )
+
+
 async def _resolve_image(req: FlashRequest):
     if req.source == "upload":
         if not req.upload_path:
@@ -160,6 +191,26 @@ async def _resolve_image(req: FlashRequest):
             raise HTTPException(status_code=400, detail="Invalid upload path") from exc
         return path, resolve_board(path.name)
 
+    if req.source == "custom":
+        if not all([req.tag, req.asset_name]):
+            raise HTTPException(status_code=400, detail="tag and asset_name required for custom channel")
+        # Locked scope: Heltec V4 OLED USB only
+        device_id = req.device_id or CUSTOM_DEVICE_ID
+        if device_id != CUSTOM_DEVICE_ID:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Custom HA Display channel only supports {CUSTOM_DEVICE_ID}",
+            )
+        tree = await get_custom_catalog()
+        hit = find_custom_asset(tree, req.tag, req.asset_name)
+        if not hit:
+            raise HTTPException(status_code=404, detail="Asset not found in custom HA Display catalog")
+        url = hit["asset"]["url"]
+        if not url:
+            raise HTTPException(status_code=404, detail="Custom asset has no download URL")
+        path = await download_asset(url, req.asset_name)
+        return path, _meta_from_device(hit["manufacturer"], hit["device"])
+
     if not all([req.manufacturer, req.device_id, req.tag, req.asset_name]):
         raise HTTPException(status_code=400, detail="manufacturer, device_id, tag, asset_name required")
     tree = await get_catalog()
@@ -168,22 +219,7 @@ async def _resolve_image(req: FlashRequest):
         raise HTTPException(status_code=404, detail="Asset not found in catalog")
     url = hit["asset"]["url"]
     path = await download_asset(url, req.asset_name)
-    meta = resolve_board(req.asset_name)
-    # Prefer catalog device metadata
-    device = hit["device"]
-    from board_meta import BoardMeta
-
-    meta = BoardMeta(
-        device_id=device["id"],
-        manufacturer=hit["manufacturer"],
-        display_name=device["name"],
-        chip=device["chip"],
-        flash_method=device["flash_method"],
-        app_offset=device.get("app_offset", "0x10000"),
-        merged_offset=device.get("merged_offset", "0x0"),
-        notes=device.get("notes", ""),
-    )
-    return path, meta
+    return path, _meta_from_device(hit["manufacturer"], hit["device"])
 
 
 async def _resume_and_log(ws: WebSocket, paused_ids: list[str], flash_ok: bool) -> None:

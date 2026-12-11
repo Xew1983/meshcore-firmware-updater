@@ -1,0 +1,126 @@
+
+> variants\heltec_wireless_paper\platformio.ini:53:  -D DISPLAY_CLASS=E213Display
+  variants\heltec_wireless_paper\platformio.ini:54:  -D BLE_PIN_CODE=123456   ; dynamic, random PIN
+  variants\heltec_wireless_paper\platformio.ini:55:  -D OFFLINE_QUEUE_SIZE=256
+  variants\heltec_wireless_paper\platformio.ini:56:  -D ENABLE_WIFI_INTERFACE
+  variants\heltec_wireless_paper\platformio.ini:57:;  -D BLE_DEBUG_LOGGING=1
+  variants\heltec_wireless_paper\platformio.ini:58:build_src_filter = ${Heltec_Wireless_Paper_base.build_src_filter}
+  variants\heltec_wireless_paper\platformio.ini:59:  +<helpers/ui/E213Display.cpp>
+  variants\heltec_wireless_paper\platformio.ini:60:  +<helpers/esp32/*.cpp>
+  variants\heltec_wireless_paper\platformio.ini:61:  +<helpers/wifi/*.cpp>
+  variants\heltec_wireless_paper\platformio.ini:62:  +<../examples/companion_radio/*.cpp>
+  variants\heltec_wireless_paper\platformio.ini:63:  +<../examples/companion_radio/ui-new/*.cpp>
+  variants\heltec_wireless_paper\platformio.ini:64:lib_deps =
+  variants\heltec_wireless_paper\platformio.ini:65:  ${Heltec_Wireless_Paper_base.lib_deps}
+  variants\heltec_wireless_paper\platformio.ini:66:  densaugeo/base64 @ ~1.4.0
+  variants\heltec_wireless_paper\platformio.ini:67:  bakercp/CRC32 @ ^2.0.0
+  variants\heltec_wireless_paper\platformio.ini:68:
+> variants\heltec_wireless_paper\platformio.ini:69:[env:Heltec_Wireless_Paper_companion_radio_usb]
+  variants\heltec_wireless_paper\platformio.ini:70:extends = Heltec_Wireless_Paper_base
+  variants\heltec_wireless_paper\platformio.ini:71:build_flags =
+  variants\heltec_wireless_paper\platformio.ini:72:  ${Heltec_Wireless_Paper_base.build_flags}
+  variants\heltec_wireless_paper\platformio.ini:73:  -I examples/companion_radio/ui-new
+  variants\heltec_wireless_paper\platformio.ini:74:  -D MAX_CONTACTS=350
+  variants\heltec_wireless_paper\platformio.ini:75:  -D MAX_GROUP_CHANNELS=40
+> variants\heltec_wireless_paper\platformio.ini:76:  -D DISPLAY_CLASS=E213Display
+  variants\heltec_wireless_paper\platformio.ini:77:  -D OFFLINE_QUEUE_SIZE=256
+  variants\heltec_wireless_paper\platformio.ini:78:  -D ENABLE_USB_INTERFACE
+  variants\heltec_wireless_paper\platformio.ini:79:build_src_filter = ${Heltec_Wireless_Paper_base.build_src_filter}
+  variants\heltec_wireless_paper\platformio.ini:80:  +<helpers/ui/E213Display.cpp>
+  variants\heltec_wireless_paper\platformio.ini:81:  +<helpers/esp32/*.cpp>
+  variants\heltec_wireless_paper\platformio.ini:82:  +<../examples/companion_radio/*.cpp>
+  variants\heltec_wireless_paper\platformio.ini:83:  +<../examples/companion_radio/ui-new/*.cpp>
+  variants\heltec_wireless_paper\platformio.ini:84:lib_deps =
+  variants\heltec_wireless_paper\platformio.ini:85:  ${Heltec_Wireless_Paper_base.lib_deps}
+  variants\heltec_wireless_paper\platformio.ini:86:  densaugeo/base64 @ ~1.4.0
+  variants\heltec_wireless_paper\platformio.ini:87:  bakercp/CRC32 @ ^2.0.0
+  variants\heltec_wireless_paper\platformio.ini:88:
+  variants\heltec_wireless_paper\platformio.ini:89:[env:Heltec_Wireless_Paper_repeater]
+  variants\heltec_wireless_paper\platformio.ini:90:extends = Heltec_Wireless_Paper_base
+  variants\heltec_wireless_paper\platformio.ini:91:build_flags =
+  variants\heltec_wireless_paper\platformio.ini:92:  ${Heltec_Wireless_Paper_base.build_flags}
+> variants\heltec_wireless_paper\platformio.ini:93:  -D DISPLAY_CLASS=E213Display
+  variants\heltec_wireless_paper\platformio.ini:94:  -D ADVERT_NAME='"Heltec WP Repeater"'
+  variants\heltec_wireless_paper\platformio.ini:95:  -D ADVERT_LAT=0.0
+  variants\heltec_wireless_paper\platformio.ini:96:  -D ADVERT_LON=0.0
+  variants\heltec_wireless_paper\platformio.ini:97:  -D ADMIN_PASSWORD='"password"'
+  variants\heltec_wireless_paper\platformio.ini:98:  -D MAX_NEIGHBOURS=50
+  variants\heltec_wireless_paper\platformio.ini:99:build_src_filter = ${Heltec_Wireless_Paper_base.build_src_filter}
+  variants\heltec_wireless_paper\platformio.ini:100:  +<helpers/ui/E213Display.cpp>
+  variants\heltec_wireless_paper\platformio.ini:101:  +<../examples/simple_repeater>
+  variants\heltec_wireless_paper\platformio.ini:102:lib_deps =
+  variants\heltec_wireless_paper\platformio.ini:103:  ${Heltec_Wireless_Paper_base.lib_deps}
+  variants\heltec_wireless_paper\platformio.ini:104:  ${esp32_ota.lib_deps}
+  variants\heltec_wireless_paper\platformio.ini:105:  bakercp/CRC32 @ ^2.0.0
+  variants\heltec_wireless_paper\platformio.ini:106:
+  variants\heltec_wireless_paper\platformio.ini:107:; [env:Heltec_Wireless_Paper_repeater_bridge_rs232]
+  variants\heltec_wireless_paper\platformio.ini:108:; extends = Heltec_Wireless_Paper_base
+  variants\heltec_wireless_paper\platformio.ini:109:; build_flags =
+  variants\heltec_wireless_paper\platformio.ini:110:;   ${Heltec_Wireless_Paper_base.build_flags}
+> variants\heltec_wireless_paper\platformio.ini:111:;   -D DISPLAY_CLASS=E213Display
+  variants\heltec_wireless_paper\platformio.ini:112:;   -D ADVERT_NAME='"RS232 Bridge"'
+  variants\heltec_wireless_paper\platformio.ini:113:;   -D ADVERT_LAT=0.0
+  variants\heltec_wireless_paper\platformio.ini:114:;   -D ADVERT_LON=0.0
+  variants\heltec_wireless_paper\platformio.ini:115:;   -D ADMIN_PASSWORD='"password"'
+  variants\heltec_wireless_paper\platformio.ini:116:;   -D MAX_NEIGHBOURS=50
+  variants\heltec_wireless_paper\platformio.ini:117:;   -D WITH_RS232_BRIDGE=Serial2
+  variants\heltec_wireless_paper\platformio.ini:118:;   -D WITH_RS232_BRIDGE_RX=5
+  variants\heltec_wireless_paper\platformio.ini:119:;   -D WITH_RS232_BRIDGE_TX=6
+  variants\heltec_wireless_paper\platformio.ini:120:;  -D BRIDGE_DEBUG=1
+  variants\heltec_wireless_paper\platformio.ini:121:; ;  -D MESH_PACKET_LOGGING=1
+  variants\heltec_wireless_paper\platformio.ini:122:; ;  -D MESH_DEBUG=1
+  variants\heltec_wireless_paper\platformio.ini:123:; build_src_filter = ${Heltec_Wireless_Paper_base.build_src_filter}
+  variants\heltec_wireless_paper\platformio.ini:124:;   +<helpers/bridges/RS232Bridge.cpp>
+  variants\heltec_wireless_paper\platformio.ini:125:;   +<helpers/ui/E213Display.cpp>
+  variants\heltec_wireless_paper\platformio.ini:126:;   +<../examples/simple_repeater>
+  variants\heltec_wireless_paper\platformio.ini:127:; lib_deps =
+  variants\heltec_wireless_paper\platformio.ini:128:;   ${Heltec_Wireless_Paper_base.lib_deps}
+  variants\heltec_wireless_paper\platformio.ini:129:;   ${esp32_ota.lib_deps}
+  variants\heltec_wireless_paper\platformio.ini:130:
+  variants\heltec_wireless_paper\platformio.ini:131:[env:Heltec_Wireless_Paper_repeater_bridge_espnow]
+  variants\heltec_wireless_paper\platformio.ini:132:extends = Heltec_Wireless_Paper_base
+  variants\heltec_wireless_paper\platformio.ini:133:build_flags =
+  variants\heltec_wireless_paper\platformio.ini:134:  ${Heltec_Wireless_Paper_base.build_flags}
+> variants\heltec_wireless_paper\platformio.ini:135:  -D DISPLAY_CLASS=E213Display
+  variants\heltec_wireless_paper\platformio.ini:136:  -D ADVERT_NAME='"ESPNow Bridge"'
+  variants\heltec_wireless_paper\platformio.ini:137:  -D ADVERT_LAT=0.0
+  variants\heltec_wireless_paper\platformio.ini:138:  -D ADVERT_LON=0.0
+  variants\heltec_wireless_paper\platformio.ini:139:  -D ADMIN_PASSWORD='"password"'
+  variants\heltec_wireless_paper\platformio.ini:140:  -D MAX_NEIGHBOURS=50
+  variants\heltec_wireless_paper\platformio.ini:141:  -D WITH_ESPNOW_BRIDGE=1
+  variants\heltec_wireless_paper\platformio.ini:142:;  -D BRIDGE_DEBUG=1
+  variants\heltec_wireless_paper\platformio.ini:143:;  -D MESH_PACKET_LOGGING=1
+  variants\heltec_wireless_paper\platformio.ini:144:;  -D MESH_DEBUG=1
+  variants\heltec_wireless_paper\platformio.ini:145:build_src_filter = ${Heltec_Wireless_Paper_base.build_src_filter}
+  variants\heltec_wireless_paper\platformio.ini:146:  +<helpers/bridges/ESPNowBridge.cpp>
+  variants\heltec_wireless_paper\platformio.ini:147:  +<helpers/ui/E213Display.cpp>
+  variants\heltec_wireless_paper\platformio.ini:148:  +<../examples/simple_repeater>
+  variants\heltec_wireless_paper\platformio.ini:149:lib_deps =
+  variants\heltec_wireless_paper\platformio.ini:150:  ${Heltec_Wireless_Paper_base.lib_deps}
+  variants\heltec_wireless_paper\platformio.ini:151:  ${esp32_ota.lib_deps}
+  variants\heltec_wireless_paper\platformio.ini:152:  bakercp/CRC32 @ ^2.0.0
+  variants\heltec_wireless_paper\platformio.ini:153:
+  variants\heltec_wireless_paper\platformio.ini:154:[env:Heltec_Wireless_Paper_room_server]
+  variants\heltec_wireless_paper\platformio.ini:155:extends = Heltec_Wireless_Paper_base
+  variants\heltec_wireless_paper\platformio.ini:156:build_flags =
+  variants\heltec_wireless_paper\platformio.ini:157:  ${Heltec_Wireless_Paper_base.build_flags}
+> variants\heltec_wireless_paper\platformio.ini:158:  -D DISPLAY_CLASS=E213Display
+  variants\heltec_wireless_paper\platformio.ini:159:  -D ADVERT_NAME='"Heltec WP Room"'
+  variants\heltec_wireless_paper\platformio.ini:160:  -D ADVERT_LAT=0.0
+  variants\heltec_wireless_paper\platformio.ini:161:  -D ADVERT_LON=0.0
+  variants\heltec_wireless_paper\platformio.ini:162:  -D ADMIN_PASSWORD='"password"'
+  variants\heltec_wireless_paper\platformio.ini:163:  -D ROOM_PASSWORD='"hello"'
+  variants\heltec_wireless_paper\platformio.ini:164:build_src_filter = ${Heltec_Wireless_Paper_base.build_src_filter}
+  variants\heltec_wireless_paper\platformio.ini:165:  +<helpers/ui/E213Display.cpp>
+  variants\heltec_wireless_paper\platformio.ini:166:  +<../examples/simple_room_server>
+  variants\heltec_wireless_paper\platformio.ini:167:lib_deps =
+  variants\heltec_wireless_paper\platformio.ini:168:  ${Heltec_Wireless_Paper_base.lib_deps}
+  variants\heltec_wireless_paper\platformio.ini:169:  ${esp32_ota.lib_deps}
+  variants\heltec_wireless_paper\platformio.ini:170:  bakercp/CRC32 @ ^2.0.0
+  variants\heltec_wireless_paper\platformio.ini:171:
+  variants\heltec_wireless_paper\platformio.ini:172:[env:Heltec_Wireless_Paper_kiss_modem]
+  variants\heltec_wireless_paper\platformio.ini:173:extends = Heltec_Wireless_Paper_base
+  variants\heltec_wireless_paper\platformio.ini:174:build_src_filter = ${Heltec_Wireless_Paper_base.build_src_filter}
+  variants\heltec_wireless_paper\platformio.ini:175:  +<../examples/kiss_modem/>
+
+

@@ -1,0 +1,25 @@
+diff --git a/examples/companion_radio/AbstractUITask.h b/examples/companion_radio/AbstractUITask.h
+index d927c1a..432d081 100644
+--- a/examples/companion_radio/AbstractUITask.h
++++ b/examples/companion_radio/AbstractUITask.h
+@@ -27,6 +27,8 @@ class AbstractUITask : public MyMesh::Listener {
+ protected:
+   mesh::MainBoard* _board;
+   MultiSerialInterface* _interfaceManager;
++  int _ha_unread = -1;   // < 0 => fall back to offline mesh queue count
++  bool _ha_mail = false;
+ 
+   AbstractUITask(mesh::MainBoard* board, MultiSerialInterface* interfaceManager) : _board(board), _interfaceManager(interfaceManager) {
+   }
+@@ -38,6 +40,11 @@ public:
+   void enableBluetooth() { _interfaceManager->enableBluetooth(); }
+   void disableBluetooth() { _interfaceManager->disableBluetooth(); }
+ 
++  void setHaUnread(int count) override { _ha_unread = count; }
++  void setHaMail(bool present) override { _ha_mail = present; }
++  int getHaUnread() const override { return _ha_unread; }
++  bool hasHaMail() const override { return _ha_mail; }
++
+   virtual void notify(UIEventType t = UIEventType::none) = 0;
+   virtual void loop() = 0;
+ };

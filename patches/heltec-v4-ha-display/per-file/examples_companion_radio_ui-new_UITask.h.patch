@@ -1,0 +1,19 @@
+diff --git a/examples/companion_radio/ui-new/UITask.h b/examples/companion_radio/ui-new/UITask.h
+index 361b04d..667229b 100644
+--- a/examples/companion_radio/ui-new/UITask.h
++++ b/examples/companion_radio/ui-new/UITask.h
+@@ -99,9 +99,14 @@ public:
+   void gotoHomeScreen() { setCurrScreen(home); }
+   void showAlert(const char* text, int duration_millis);
+   int  getMsgCount() const { return _msgcount; }
++  // Prefer HA-pushed unread when set; otherwise offline mesh queue.
++  int  getDisplayMsgCount() const { return _ha_unread >= 0 ? _ha_unread : _msgcount; }
+   bool hasDisplay() const { return _display != NULL; }
+   bool isButtonPressed() const;
+ 
++  void setHaUnread(int count) override;
++  void setHaMail(bool present) override;
++
+   bool isBuzzerQuiet() { 
+ #ifdef PIN_BUZZER
+     return buzzer.isQuiet();

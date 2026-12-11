@@ -1,0 +1,3 @@
+E:\Test\meshcore-companion-ha-display\MeshCore\examples\companion_radio\ui-new\UITask.cpp:1072:#ifdef KEEP_DISPLAY_ON_USB
+E:\Test\meshcore-companion-ha-display\MeshCore\examples\companion_radio\ui-orig\UITask.cpp:504:#ifdef KEEP_DISPLAY_ON_USB
+E:\Test\meshcore-companion-ha-display\MeshCore\examples\companion_radio\ui-tiny\UITask.cpp:736:#ifdef KEEP_DISPLAY_ON_USB

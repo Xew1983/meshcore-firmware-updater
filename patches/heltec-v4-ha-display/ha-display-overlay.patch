@@ -1,0 +1,247 @@
+diff --git a/examples/companion_radio/AbstractUITask.h b/examples/companion_radio/AbstractUITask.h
+index d927c1a..432d081 100644
+--- a/examples/companion_radio/AbstractUITask.h
++++ b/examples/companion_radio/AbstractUITask.h
+@@ -27,6 +27,8 @@ class AbstractUITask : public MyMesh::Listener {
+ protected:
+   mesh::MainBoard* _board;
+   MultiSerialInterface* _interfaceManager;
++  int _ha_unread = -1;   // < 0 => fall back to offline mesh queue count
++  bool _ha_mail = false;
+ 
+   AbstractUITask(mesh::MainBoard* board, MultiSerialInterface* interfaceManager) : _board(board), _interfaceManager(interfaceManager) {
+   }
+@@ -38,6 +40,11 @@ public:
+   void enableBluetooth() { _interfaceManager->enableBluetooth(); }
+   void disableBluetooth() { _interfaceManager->disableBluetooth(); }
+ 
++  void setHaUnread(int count) override { _ha_unread = count; }
++  void setHaMail(bool present) override { _ha_mail = present; }
++  int getHaUnread() const override { return _ha_unread; }
++  bool hasHaMail() const override { return _ha_mail; }
++
+   virtual void notify(UIEventType t = UIEventType::none) = 0;
+   virtual void loop() = 0;
+ };
+diff --git a/examples/companion_radio/MyMesh.cpp b/examples/companion_radio/MyMesh.cpp
+index f32ea67..265ecf2 100644
+--- a/examples/companion_radio/MyMesh.cpp
++++ b/examples/companion_radio/MyMesh.cpp
+@@ -2122,6 +2122,58 @@ bool MyMesh::handleCommand(const char* command, uint32_t sender_timestamp, char*
+     return true;
+   }
+ 
++  // Home Assistant → E-Ink display overlay (via CMD_RUN_CLI_COMMAND)
++  if (memcmp(command, "set ha.unread ", 14) == 0) {
++    if (!_listener) {
++      strcpy(reply, "Error, no display");
++      return true;
++    }
++    int n = atoi(&command[14]);
++    if (n < -1) n = -1;
++    if (n > 9999) n = 9999;
++    _listener->setHaUnread(n);
++    sprintf(reply, "> ha.unread is now %d", n);
++    return true;
++  }
++  if (strcmp(command, "get ha.unread") == 0) {
++    if (!_listener) {
++      strcpy(reply, "Error, no display");
++      return true;
++    }
++    sprintf(reply, "> %d", _listener->getHaUnread());
++    return true;
++  }
++  if (memcmp(command, "set ha.mail ", 12) == 0) {
++    if (!_listener) {
++      strcpy(reply, "Error, no display");
++      return true;
++    }
++    const char* v = &command[12];
++    bool present = (atoi(v) != 0) || (strcmp(v, "on") == 0) || (strcmp(v, "true") == 0);
++    if (strcmp(v, "off") == 0 || strcmp(v, "false") == 0) present = false;
++    _listener->setHaMail(present);
++    sprintf(reply, "> ha.mail is now %d", present ? 1 : 0);
++    return true;
++  }
++  if (strcmp(command, "get ha.mail") == 0) {
++    if (!_listener) {
++      strcpy(reply, "Error, no display");
++      return true;
++    }
++    sprintf(reply, "> %d", _listener->hasHaMail() ? 1 : 0);
++    return true;
++  }
++  if (strcmp(command, "set ha.clear") == 0) {
++    if (!_listener) {
++      strcpy(reply, "Error, no display");
++      return true;
++    }
++    _listener->setHaUnread(-1);
++    _listener->setHaMail(false);
++    strcpy(reply, "OK");
++    return true;
++  }
++
+   if (memcmp(command, "set pin ", 8) == 0) {
+     _prefs.ble_pin = atoi(&command[8]);
+     savePrefs();
+diff --git a/examples/companion_radio/MyMesh.h b/examples/companion_radio/MyMesh.h
+index 944790d..e262985 100644
+--- a/examples/companion_radio/MyMesh.h
++++ b/examples/companion_radio/MyMesh.h
+@@ -11,7 +11,7 @@
+ #endif
+ 
+ #ifndef FIRMWARE_VERSION
+-#define FIRMWARE_VERSION "v1.18.0"
++#define FIRMWARE_VERSION "v1.18.0-ha2"
+ #endif
+ 
+ #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
+@@ -105,6 +105,11 @@ public:
+       virtual void onTraceRecv(mesh::Packet *pkt, uint32_t tag, uint32_t auth_code, uint8_t flags,
+                                const uint8_t *path_snrs, const uint8_t *path_hashes, uint8_t path_len) { }
+       virtual void onRawDataRecv(mesh::Packet *pkt) { }
++      // Home Assistant display overlay (E-Ink companion). unread < 0 = unset / use mesh queue.
++      virtual void setHaUnread(int count) { (void)count; }
++      virtual void setHaMail(bool present) { (void)present; }
++      virtual int getHaUnread() const { return -1; }
++      virtual bool hasHaMail() const { return false; }
+       virtual ~Listener() { }
+   };
+ 
+diff --git a/examples/companion_radio/ui-new/UITask.cpp b/examples/companion_radio/ui-new/UITask.cpp
+index bc25de7..0ccaa82 100644
+--- a/examples/companion_radio/ui-new/UITask.cpp
++++ b/examples/companion_radio/ui-new/UITask.cpp
+@@ -284,14 +284,19 @@ public:
+       #ifdef ENABLE_WIFI_INTERFACE
+       // smaller unread message ui for wifi variants
+       display.setTextSize(1);
+-      sprintf(tmp, "Unread Msg: %d", _task->getMsgCount());
++      sprintf(tmp, "Unread Msg: %d", _task->getDisplayMsgCount());
+       display.drawTextCentered(display.width() / 2, 22, tmp);
+       #else
+       // larger unread message ui for non wifi variants
+       display.setTextSize(2);
+-      sprintf(tmp, "MSG: %d", _task->getMsgCount());
++      sprintf(tmp, "MSG: %d", _task->getDisplayMsgCount());
+       display.drawTextCentered(display.width() / 2, 22, tmp);
+       #endif
++      // Briefkasten / mail flag pushed from Home Assistant (large for distance)
++      if (_task->hasHaMail()) {
++        display.setColor(UIColor::primary_txt);
++        display.drawXbm((display.width() - 48) / 2, 40, mail_icon, 48, 48);
++      }
+       #ifdef UI_SHOW_CLOCK
+       display.setTextSize(3);
+       uint32_t now = _rtc->getCurrentTime();
+@@ -315,7 +320,7 @@ public:
+         #ifdef UI_SHOW_CLOCK
+         display.drawTextCentered(display.width() / 2, 110, "< Connected >");
+         #else
+-        display.drawTextCentered(display.width() / 2, 43, "< Connected >");
++        display.drawTextCentered(display.width() / 2, _task->hasHaMail() ? 100 : 43, "< Connected >");
+         #endif
+       } else if (the_mesh.getBLEPin() != 0) { // BT pin
+         display.setColor(UIColor::warning_txt);
+@@ -324,8 +329,8 @@ public:
+         display.setTextSize(1);
+         display.drawTextCentered(display.width() / 2, 110, tmp);
+         #else
+-        display.setTextSize(2);
+-        display.drawTextCentered(display.width() / 2, 43, tmp);
++        display.setTextSize(_task->hasHaMail() ? 1 : 2);
++        display.drawTextCentered(display.width() / 2, _task->hasHaMail() ? 100 : 43, tmp);
+         #endif
+       }
+     } else if (_page == HomePage::RECENT) {
+@@ -764,6 +769,30 @@ void UITask::showAlert(const char* text, int duration_millis) {
+   _alert_expiry = millis() + duration_millis;
+ }
+ 
++void UITask::setHaUnread(int count) {
++  AbstractUITask::setHaUnread(count);
++  gotoHomeScreen();
++  if (_display != NULL) {
++    if (!_display->isOn()) {
++      _display->turnOn();
++    }
++    _auto_off = millis() + AUTO_OFF_MILLIS;
++    _next_refresh = 100;
++  }
++}
++
++void UITask::setHaMail(bool present) {
++  AbstractUITask::setHaMail(present);
++  gotoHomeScreen();
++  if (_display != NULL) {
++    if (!_display->isOn()) {
++      _display->turnOn();
++    }
++    _auto_off = millis() + AUTO_OFF_MILLIS;
++    _next_refresh = 100;
++  }
++}
++
+ void UITask::notify(UIEventType t) {
+ #if defined(PIN_BUZZER)
+ switch(t){
+diff --git a/examples/companion_radio/ui-new/UITask.h b/examples/companion_radio/ui-new/UITask.h
+index 361b04d..667229b 100644
+--- a/examples/companion_radio/ui-new/UITask.h
++++ b/examples/companion_radio/ui-new/UITask.h
+@@ -99,9 +99,14 @@ public:
+   void gotoHomeScreen() { setCurrScreen(home); }
+   void showAlert(const char* text, int duration_millis);
+   int  getMsgCount() const { return _msgcount; }
++  // Prefer HA-pushed unread when set; otherwise offline mesh queue.
++  int  getDisplayMsgCount() const { return _ha_unread >= 0 ? _ha_unread : _msgcount; }
+   bool hasDisplay() const { return _display != NULL; }
+   bool isButtonPressed() const;
+ 
++  void setHaUnread(int count) override;
++  void setHaMail(bool present) override;
++
+   bool isBuzzerQuiet() { 
+ #ifdef PIN_BUZZER
+     return buzzer.isQuiet();
+diff --git a/examples/companion_radio/ui-new/icons.h b/examples/companion_radio/ui-new/icons.h
+index 8d9ab17..57d2b21 100644
+--- a/examples/companion_radio/ui-new/icons.h
++++ b/examples/companion_radio/ui-new/icons.h
+@@ -129,4 +129,32 @@ static const uint8_t charging_icon[] = {
+ // small power plug, 8x8px, shown next to the battery icon once fully charged
+ static const uint8_t plug_icon[] = {
+   0x24, 0x24, 0x7E, 0x7E, 0x7E, 0x3C, 0x18, 0x18
++};
++
++// envelope / mail, 48x48px — large silhouette readable from a distance
++static const uint8_t mail_icon[] = {
++  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
++  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
++  0x1F, 0xFF, 0xFF, 0xFF, 0xFF, 0xF8, 0x1F, 0xFF, 0xFF, 0xFF, 0xFF, 0xF8,
++  0x1F, 0xFF, 0xFF, 0xFF, 0xFF, 0xF8, 0x1F, 0xC0, 0x00, 0x00, 0x01, 0xF8,
++  0x1F, 0xE0, 0x00, 0x00, 0x03, 0xF8, 0x1D, 0xF0, 0x00, 0x00, 0x07, 0xF8,
++  0x1C, 0xF8, 0x00, 0x00, 0x0F, 0xB8, 0x1C, 0x7C, 0x00, 0x00, 0x1F, 0x38,
++  0x1C, 0x3E, 0x00, 0x00, 0x3E, 0x38, 0x1C, 0x1F, 0x00, 0x00, 0x7C, 0x38,
++  0x1C, 0x0F, 0x80, 0x00, 0xF8, 0x38, 0x1C, 0x07, 0xC0, 0x01, 0xF0, 0x38,
++  0x1C, 0x03, 0xE0, 0x03, 0xE0, 0x38, 0x1C, 0x01, 0xF0, 0x07, 0xC0, 0x38,
++  0x1C, 0x00, 0xF8, 0x0F, 0x80, 0x38, 0x1C, 0x00, 0x7C, 0x1F, 0x00, 0x38,
++  0x1C, 0x00, 0x3E, 0x3E, 0x00, 0x38, 0x1C, 0x00, 0x1F, 0x7C, 0x00, 0x38,
++  0x1C, 0x00, 0x0F, 0xF8, 0x00, 0x38, 0x1C, 0x00, 0x07, 0xF0, 0x00, 0x38,
++  0x1C, 0x00, 0x03, 0xE0, 0x00, 0x38, 0x1C, 0x00, 0x01, 0xC0, 0x00, 0x38,
++  0x1C, 0x00, 0x00, 0x00, 0x00, 0x38, 0x1C, 0x00, 0x00, 0x00, 0x00, 0x38,
++  0x1C, 0x00, 0x00, 0x00, 0x00, 0x38, 0x1C, 0x00, 0x00, 0x00, 0x00, 0x38,
++  0x1C, 0x00, 0x00, 0x00, 0x00, 0x38, 0x1C, 0x00, 0x00, 0x00, 0x00, 0x38,
++  0x1C, 0x00, 0x00, 0x00, 0x00, 0x38, 0x1C, 0x00, 0x00, 0x00, 0x00, 0x38,
++  0x1C, 0x00, 0x00, 0x00, 0x00, 0x38, 0x1C, 0x00, 0x00, 0x00, 0x00, 0x38,
++  0x1C, 0x00, 0x00, 0x00, 0x00, 0x38, 0x1C, 0x00, 0x00, 0x00, 0x00, 0x38,
++  0x1C, 0x00, 0x00, 0x00, 0x00, 0x38, 0x1C, 0x00, 0x00, 0x00, 0x00, 0x38,
++  0x1C, 0x00, 0x00, 0x00, 0x00, 0x38, 0x1F, 0xFF, 0xFF, 0xFF, 0xFF, 0xF8,
++  0x1F, 0xFF, 0xFF, 0xFF, 0xFF, 0xF8, 0x1F, 0xFF, 0xFF, 0xFF, 0xFF, 0xF8,
++  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
++  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+ };
+\ No newline at end of file

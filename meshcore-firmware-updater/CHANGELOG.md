@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.3
+
+- Custom (HA Display) firmware channel for **Heltec V4 OLED USB** only (`heltec_v4`).
+- Lists versions/assets from a configurable GitHub Releases repo (`custom_firmware_repo` option).
+- Expected asset names: `heltec_v4_companion_radio_usb-*-ha-display.bin` (optional `-merged`).
+- Flash path reuses official download/esptool + MeshCore auto-pause.
+- Repo scaffold: `patches/heltec-v4-ha-display/` (overlay vs companion-v1.18.0) + GitHub Actions workflow `build-heltec-v4-ha-display.yml` (PlatformIO env `heltec_v4_companion_radio_usb_ha` with `-D KEEP_DISPLAY_ON_USB`).
+
 ## 0.1.2
 
 - Automatically pause MeshCore / MeshCore Chat before flash and restart afterward (HA config-entry disable via Supervisor Core API).

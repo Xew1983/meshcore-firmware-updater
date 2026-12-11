@@ -93,7 +93,8 @@ select, input[type="text"], input[type="file"] {
 .hint.muted { opacity: 0.85; }
 .hidden { display: none !important; }
 
-.tabs { display: flex; gap: 0.4rem; margin-bottom: 0.85rem; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.85rem; }
+input[readonly] { opacity: 0.9; }
 .tab, button {
   border: 1px solid var(--line);
   background: var(--bg2);

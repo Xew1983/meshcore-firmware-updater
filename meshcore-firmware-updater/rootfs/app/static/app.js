@@ -4,6 +4,7 @@
   const state = {
     source: "official",
     catalog: null,
+    custom: null,
     upload: null,
   };
 
@@ -104,6 +105,11 @@
     return (d?.versions || []).find((v) => v.tag === tag);
   }
 
+  function currentCustomVersion() {
+    const tag = $("custom-version").value;
+    return (state.custom?.device?.versions || []).find((v) => v.tag === tag);
+  }
+
   function fillManufacturers() {
     const sel = $("manufacturer");
     sel.innerHTML = "";
@@ -113,6 +119,9 @@
       opt.textContent = `${m.name} (${m.devices.length})`;
       sel.appendChild(opt);
     }
+    // Prefer Heltec when present
+    const heltec = state.catalog.manufacturers.find((m) => m.name === "Heltec");
+    if (heltec) sel.value = heltec.name;
     fillDevices();
   }
 
@@ -151,7 +160,6 @@
     const sel = $("asset");
     sel.innerHTML = "";
     const assets = [...(v?.assets || [])].sort((a, b) => {
-      // Prefer flashable update .bin, then merged, then zip, then others
       const rank = (x) => {
         if (x.kind === "update" && x.flashable) return 0;
         if (x.kind === "merged" && x.flashable) return 1;
@@ -181,6 +189,66 @@
     el.textContent = `Chip: ${d.chip} · Method: ${d.flash_method} · App offset: ${d.app_offset} · Merged: ${d.merged_offset}${d.notes ? ` · ${d.notes}` : ""}`;
   }
 
+  function fillCustomVersions() {
+    const sel = $("custom-version");
+    sel.innerHTML = "";
+    const versions = state.custom?.device?.versions || [];
+    if (!versions.length) {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "No custom versions found";
+      sel.appendChild(opt);
+      fillCustomAssets();
+      return;
+    }
+    for (const v of versions) {
+      const opt = document.createElement("option");
+      opt.value = v.tag;
+      opt.textContent = v.label || v.tag;
+      sel.appendChild(opt);
+    }
+    fillCustomAssets();
+  }
+
+  function fillCustomAssets() {
+    const v = currentCustomVersion();
+    const sel = $("custom-asset");
+    sel.innerHTML = "";
+    const assets = [...(v?.assets || [])].sort((a, b) => {
+      const rank = (x) => {
+        if (x.kind === "update" && x.flashable) return 0;
+        if (x.kind === "merged" && x.flashable) return 1;
+        if (x.flashable) return 3;
+        return 9;
+      };
+      return rank(a) - rank(b) || a.name.localeCompare(b.name);
+    });
+    if (!assets.length) {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "No assets";
+      sel.appendChild(opt);
+      return;
+    }
+    for (const a of assets) {
+      const opt = document.createElement("option");
+      opt.value = a.name;
+      const sizeKb = Math.round((a.size || 0) / 1024);
+      opt.textContent = `${a.kind}: ${a.name} (${sizeKb} KiB)`;
+      sel.appendChild(opt);
+    }
+  }
+
+  function updateCustomMeta() {
+    const d = state.custom?.device;
+    const el = $("custom-meta");
+    if (!d) {
+      el.textContent = "";
+      return;
+    }
+    el.textContent = `Chip: ${d.chip} · Method: ${d.flash_method} · App offset: ${d.app_offset} · ${d.notes || ""}`;
+  }
+
   async function loadCatalog(refresh = false) {
     setStatus(refresh ? "Refreshing catalog…" : "Loading catalog…");
     const q = refresh ? "api/catalog?refresh=true" : "api/catalog";
@@ -191,13 +259,39 @@
     setStatus("Catalog ready.");
   }
 
+  async function loadCustomCatalog(refresh = false) {
+    setStatus(refresh ? "Refreshing custom channel…" : "Loading custom channel…");
+    const q = refresh ? "api/catalog/custom?refresh=true" : "api/catalog/custom";
+    state.custom = await fetchJson(q);
+    const d = state.custom.device;
+    if (d?.name) $("custom-device").value = d.name;
+    updateCustomMeta();
+    fillCustomVersions();
+    const bits = [
+      state.custom.configured ? `repo ${state.custom.repo}` : "repo not configured",
+      `${state.custom.version_count || 0} version(s)`,
+      `${state.custom.asset_count || 0} asset(s)`,
+      state.custom.filter || "",
+    ];
+    $("custom-stats").textContent = bits.filter(Boolean).join(" · ");
+    if (state.custom.message) {
+      setStatus(state.custom.message);
+    } else {
+      setStatus("Custom channel ready.");
+    }
+  }
+
   function setSource(source) {
     state.source = source;
     document.querySelectorAll(".tab").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.source === source);
     });
     $("official-pane").classList.toggle("hidden", source !== "official");
+    $("custom-pane").classList.toggle("hidden", source !== "custom");
     $("upload-pane").classList.toggle("hidden", source !== "upload");
+    if (source === "custom" && !state.custom) {
+      loadCustomCatalog().catch((e) => setStatus(e.message));
+    }
   }
 
   async function onUpload(file) {
@@ -254,6 +348,16 @@
       payload.manufacturer = $("manufacturer").value;
       payload.device_id = $("device").value;
       payload.tag = $("version").value;
+      payload.asset_name = asset;
+      if ((asset.includes("merged") || erase) && !payload.confirm_identity_risk) {
+        throw new Error("Confirm identity risk for merged image or erase.");
+      }
+    } else if (state.source === "custom") {
+      const asset = $("custom-asset").value;
+      if (!asset) throw new Error("Select a custom HA Display image.");
+      payload.manufacturer = "Heltec";
+      payload.device_id = state.custom?.device?.id || "heltec_v4";
+      payload.tag = $("custom-version").value;
       payload.asset_name = asset;
       if ((asset.includes("merged") || erase) && !payload.confirm_identity_risk) {
         throw new Error("Confirm identity risk for merged image or erase.");
@@ -341,9 +445,13 @@
   $("refresh-catalog").addEventListener("click", () => {
     loadCatalog(true).catch((e) => setStatus(e.message));
   });
+  $("refresh-custom").addEventListener("click", () => {
+    loadCustomCatalog(true).catch((e) => setStatus(e.message));
+  });
   $("manufacturer").addEventListener("change", fillDevices);
   $("device").addEventListener("change", fillVersions);
   $("version").addEventListener("change", fillAssets);
+  $("custom-version").addEventListener("change", fillCustomAssets);
   $("auto-pause").addEventListener("change", syncPauseUi);
   document.querySelectorAll(".tab").forEach((btn) => {
     btn.addEventListener("click", () => setSource(btn.dataset.source));
@@ -365,7 +473,7 @@
 
   // Init
   syncPauseUi();
-  Promise.all([loadPorts(), loadCatalog(), loadMeshcoreStatus()])
+  Promise.all([loadPorts(), loadCatalog(), loadCustomCatalog(), loadMeshcoreStatus()])
     .then(() => setStatus("Ready."))
     .catch((e) => setStatus(e.message));
 })();
