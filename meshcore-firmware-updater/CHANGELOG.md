@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.7
+
+- Custom HA Display **1.19.0-r3**: OLED idle home is **only** a large unread count, or a full-screen 64×64 mail icon when HA mail is set (no clock / Connected / WP clutter).
+- Always-on unchanged (`AUTO_OFF_MILLIS=0` + unconditional `KEEP_DISPLAY_ON_USB`).
+- Firmware marker `v1.19.0-ha3`.
+
 ## 0.1.6
 
 - Custom HA Display **1.19.0-r2**: fix OLED always-on (`AUTO_OFF_MILLIS=0` + unconditional `KEEP_DISPLAY_ON_USB`; Heltec V4 has no `isExternalPowered`).

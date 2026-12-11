@@ -6,7 +6,7 @@ Lists **official MeshCore USB companion** firmware images from GitHub releases, 
 
 Also supports:
 
-- **Custom (HA Display)** channel — Heltec V4 OLED USB builds with HA unread/mail OLED overlay + always-on (`AUTO_OFF_MILLIS=0` + `KEEP_DISPLAY_ON_USB`; see below).
+- **Custom (HA Display)** channel — Heltec V4 OLED USB builds with idle OLED = large unread count or full-screen mail icon + always-on (`AUTO_OFF_MILLIS=0` + `KEEP_DISPLAY_ON_USB`; see below).
 - **Local upload** — a firmware file from the browser viewing the HA UI.
 
 BLE companion images are **not** listed.

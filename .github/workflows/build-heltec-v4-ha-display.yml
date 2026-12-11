@@ -165,11 +165,11 @@ jobs:
           fi
           ASSET="dist/${{ steps.pkg.outputs.asset }}"
           TITLE="Heltec V4 HA Display ${TAG}"
-          NOTES="Custom Heltec V4 OLED USB companion (HA unread/mail OLED overlay + always-on).
+          NOTES="Custom Heltec V4 OLED USB companion (HA OLED idle + always-on).
           Built from meshcore-dev/MeshCore @ ${{ steps.ref.outputs.meshcore_ref }} (${{ steps.pkg.outputs.short }}).
           PlatformIO env: heltec_v4_companion_radio_usb_ha
           Flags: -D AUTO_OFF_MILLIS=0 -D KEEP_DISPLAY_ON_USB (KEEP refreshes unconditionally; Heltec V4 has no isExternalPowered).
-          UI: SSD1306 128x64 compact layout (16x16 mail); tall E-Ink coords preserved when height >= 120.
+          OLED idle (128x64): large unread count only, or full-screen 64x64 mail when ha.mail is set (no clock/Connected clutter). Tall E-Ink layout unchanged.
           Flash as update image @ 0x10000 (esptool) via meshcore-firmware-updater Custom (HA Display) channel.
           Future builds: leave meshcore_ref empty / 'latest' to track the newest companion-v* tag; rebase patches/heltec-v4-ha-display when the overlay no longer applies."
           if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then

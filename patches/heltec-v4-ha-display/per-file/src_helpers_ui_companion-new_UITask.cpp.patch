@@ -1,77 +1,137 @@
 diff --git a/src/helpers/ui/companion-new/UITask.cpp b/src/helpers/ui/companion-new/UITask.cpp
-index 4af7df6..26b19b9 100644
+index 4af7df6..893cc46 100644
 --- a/src/helpers/ui/companion-new/UITask.cpp
 +++ b/src/helpers/ui/companion-new/UITask.cpp
-@@ -365,8 +365,12 @@ public:
-       if (_node_prefs->ui_show_clock && compact_screen) {
-         display.setColor(UIColor::primary_txt);
-         display.setTextSize(1);
--        snprintf(tmp, sizeof(tmp), "MSG:%d", _task->getMsgCount());
-+        snprintf(tmp, sizeof(tmp), "MSG:%d", _task->getDisplayMsgCount());
-         display.drawTextLeftAlign(0, 19, tmp);
-+        if (_task->hasHaMail()) {
-+          // 16x16 envelope fits SSD1306 status row
-+          display.drawXbm(display.getTextWidth(tmp) + 2, 16, mail_icon_sm, 16, 16);
-+        }
-         display.setColor(UIColor::secondary_txt);
-         display.drawTextRightAlign(display.width() - 1, 19, date_str);
+@@ -309,9 +309,37 @@ public:
+   }
  
-@@ -397,14 +401,24 @@ public:
+   int render(DisplayDriver& display) override {
++    char tmp[80];
++    const bool compact_screen = (display.height() < 120);
++
++    // Heltec V4 OLED (and other compact panels): idle FIRST page is ONLY
++    //   - large unread count filling the display, OR
++    //   - full-screen mail icon when HA mailbox mail is present.
++    // No title/clock/connected/WP clutter on this idle home.
++    if (compact_screen && _page == HomePage::FIRST) {
++      display.setColor(UIColor::primary_txt);
++      if (_task->hasHaMail()) {
++        display.drawXbm((display.width() - 64) / 2, (display.height() - 64) / 2,
++                        mail_icon_lg, 64, 64);
++      } else {
++        int n = _task->getDisplayMsgCount();
++        if (n < 0) n = 0;
++        snprintf(tmp, sizeof(tmp), "%d", n);
++        // Adafruit GFX: glyph ≈ 6*sz wide, 8*sz tall. Scale to fill 128x64.
++        int digits = (int)strlen(tmp);
++        int sz = 6;
++        if (digits >= 4) sz = 3;
++        else if (digits == 3) sz = 4;
++        else if (digits == 2) sz = 5;
++        display.setTextSize(sz);
++        int th = 8 * sz;
++        display.drawTextCentered(display.width() / 2, (display.height() - th) / 2, tmp);
++      }
++      return 1000;
++    }
++
+     display.setColor(UIColor::title_bkg);
+     display.fillRect(0, 0, display.width(), 12);
+-    char tmp[80];
+     // node name
+     display.setTextSize(1);
+     display.setColor(UIColor::title_txt);
+@@ -343,7 +371,6 @@ public:
+       static constexpr uint32_t MIN_VALID_RTC_EPOCH = 1735689600UL; // 2025-01-01 00:00:00 UTC
+       uint32_t raw_now = _rtc->getCurrentTime();
+       bool rtc_valid = (raw_now >= MIN_VALID_RTC_EPOCH);
+-      const bool compact_screen = (display.height() < 120);
+ 
+       char time_str[8] = "--:--";
+       char date_str[12] = "";
+@@ -352,59 +379,31 @@ public:
+           uint32_t local_now = (uint32_t)((int64_t)raw_now + (int64_t)(_node_prefs->tz_offset * 3600.0f));
+           DateTime dt (local_now);
+           snprintf(time_str, sizeof(time_str), "%02d:%02d", dt.hour(), dt.minute());
+-          if (compact_screen) {
+-            snprintf(date_str, sizeof(date_str), "%02d/%02d/%02d", dt.day(), dt.month(), dt.year() % 100);
+-          } else {
+-            snprintf(date_str, sizeof(date_str), "%02d/%02d/%d", dt.day(), dt.month(), dt.year());
+-          }
++          snprintf(date_str, sizeof(date_str), "%02d/%02d/%d", dt.day(), dt.month(), dt.year());
+         } else {
+-          strcpy(date_str, compact_screen ? "--/--/--" : "--/--/----");
++          strcpy(date_str, "--/--/----");
+         }
+       }
+ 
+-      if (_node_prefs->ui_show_clock && compact_screen) {
+-        display.setColor(UIColor::primary_txt);
+-        display.setTextSize(1);
+-        snprintf(tmp, sizeof(tmp), "MSG:%d", _task->getMsgCount());
+-        display.drawTextLeftAlign(0, 19, tmp);
+-        display.setColor(UIColor::secondary_txt);
+-        display.drawTextRightAlign(display.width() - 1, 19, date_str);
+-
+-        display.setColor(UIColor::primary_txt);
+-        #ifdef ENABLE_WIFI_INTERFACE
+-        display.setTextSize(1);
+-        display.drawTextCentered(display.width() / 2, 29, time_str);
+-        IPAddress ip = WiFi.localIP();
+-        snprintf(tmp, sizeof(tmp), "IP: %d.%d.%d.%d", ip[0], ip[1], ip[2], ip[3]);
+-        display.drawTextCentered(display.width() / 2, 40, tmp);
+-        #else
+-        display.setTextSize(2);
+-        display.drawTextCentered(display.width() / 2, 30, time_str);
+-        #endif
+-
+-        if (_task->hasConnection()) {
+-          display.setColor(UIColor::warning_txt);
+-          display.setTextSize(1);
+-          display.drawTextCentered(display.width() / 2, 51, "< Connected >");
+-        } else if (_task->getBLEPin() != 0) { // BT pin
+-          display.setColor(UIColor::warning_txt);
+-          display.setTextSize(1);
+-          snprintf(tmp, sizeof(tmp), "Pin:%lu", (unsigned long)_task->getBLEPin());
+-          display.drawTextCentered(display.width() / 2, 51, tmp);
+-        }
+-      } else {
++      // Tall / E-Ink home (height >= 120): keep WP-style HA unread + mail layout.
++      {
+         display.setColor(UIColor::primary_txt);
          #ifdef ENABLE_WIFI_INTERFACE
          // smaller unread message ui for wifi variants
          display.setTextSize(1);
 -        sprintf(tmp, "Unread Msg: %d", _task->getMsgCount());
--        display.drawTextCentered(display.width() / 2, 22, tmp);
 +        sprintf(tmp, "Unread Msg: %d", _task->getDisplayMsgCount());
-+        display.drawTextCentered(display.width() / 2, compact_screen ? 14 : 22, tmp);
+         display.drawTextCentered(display.width() / 2, 22, tmp);
          #else
          // larger unread message ui for non wifi variants
--        display.setTextSize(2);
+         display.setTextSize(2);
 -        sprintf(tmp, "MSG: %d", _task->getMsgCount());
--        display.drawTextCentered(display.width() / 2, 22, tmp);
-+        display.setTextSize(compact_screen ? 1 : 2);
 +        sprintf(tmp, "MSG: %d", _task->getDisplayMsgCount());
-+        display.drawTextCentered(display.width() / 2, compact_screen ? 14 : 22, tmp);
+         display.drawTextCentered(display.width() / 2, 22, tmp);
          #endif
-+        // Briefkasten / mail flag from Home Assistant
-+        // E-Ink (~122px+): large 48x48 silhouette; SSD1306 128x64: 16x16.
++        // Briefkasten / mail flag from Home Assistant (large for distance)
 +        if (_task->hasHaMail()) {
 +          display.setColor(UIColor::primary_txt);
-+          if (compact_screen) {
-+            display.drawXbm((display.width() - 16) / 2, 28, mail_icon_sm, 16, 16);
-+          } else {
-+            display.drawXbm((display.width() - 48) / 2, 40, mail_icon, 48, 48);
-+          }
++          display.drawXbm((display.width() - 48) / 2, 40, mail_icon, 48, 48);
 +        }
          if (_node_prefs->ui_show_clock) {
            display.setTextSize(3);
            display.drawTextCentered(display.width() / 2, 60, time_str);
-@@ -415,24 +429,29 @@ public:
-           IPAddress ip = WiFi.localIP();
-           snprintf(tmp, sizeof(tmp), "IP: %d.%d.%d.%d", ip[0], ip[1], ip[2], ip[3]);
-           display.setTextSize(1);
--          display.drawTextCentered(display.width() / 2, 32, tmp);
-+          display.drawTextCentered(display.width() / 2, compact_screen ? 24 : 32, tmp);
-         #endif
-         if (_task->hasConnection()) {
-           display.setColor(UIColor::warning_txt);
-           display.setTextSize(1);
+@@ -423,7 +422,7 @@ public:
            if (_node_prefs->ui_show_clock)
              display.drawTextCentered(display.width() / 2, 110, "< Connected >");
-+          else if (compact_screen)
-+            display.drawTextCentered(display.width() / 2, _task->hasHaMail() ? 50 : 40, "< Connected >");
            else
 -            display.drawTextCentered(display.width() / 2, 43, "< Connected >");
 +            display.drawTextCentered(display.width() / 2, _task->hasHaMail() ? 100 : 43, "< Connected >");
          } else if (_task->getBLEPin() != 0) { // BT pin
            display.setColor(UIColor::warning_txt);
            sprintf(tmp, "Pin:%lu", (unsigned long)_task->getBLEPin());
-           if (_node_prefs->ui_show_clock) {
+@@ -431,8 +430,8 @@ public:
              display.setTextSize(1);
              display.drawTextCentered(display.width() / 2, 110, tmp);
-+          } else if (compact_screen) {
-+            display.setTextSize(1);
-+            display.drawTextCentered(display.width() / 2, _task->hasHaMail() ? 50 : 40, tmp);
            } else {
 -            display.setTextSize(2);
 -            display.drawTextCentered(display.width() / 2, 43, tmp);
@@ -80,7 +140,7 @@ index 4af7df6..26b19b9 100644
            }
          }
        }
-@@ -911,6 +930,34 @@ void UITask::showAlert(const char* text, int duration_millis) {
+@@ -911,6 +910,34 @@ void UITask::showAlert(const char* text, int duration_millis) {
    _alert_expiry = millis() + duration_millis;
  }
  
@@ -115,7 +175,7 @@ index 4af7df6..26b19b9 100644
  void UITask::notify(UIEventType t) {
  #if defined(PIN_BUZZER)
  switch(t){
-@@ -1239,13 +1286,13 @@ void UITask::loop() {
+@@ -1239,13 +1266,13 @@ void UITask::loop() {
      }
      if (_node_prefs->ui_auto_off_delay > 0) {
  #ifdef KEEP_DISPLAY_ON_USB

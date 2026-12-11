@@ -18,9 +18,9 @@ Older custom releases (e.g. 1.18.0) may remain on GitHub Releases for rollback; 
 
 | CLI (via meshcore-ha / `CMD_RUN_CLI_COMMAND`) | Effect |
 |---|---|
-| `set ha.unread N` | Show unread count (`-1` = fall back to mesh offline queue) |
+| `set ha.unread N` | OLED idle: large unread number (`-1` = fall back to mesh offline queue) |
 | `get ha.unread` | Read overlay count |
-| `set ha.mail 1\|0\|on\|off` | Show / hide mail (Briefkasten) icon |
+| `set ha.mail 1\|0\|on\|off` | OLED idle: full-screen mail icon instead of the number |
 | `get ha.mail` | `1` or `0` |
 | `set ha.clear` | Reset unread overlay + clear mail |
 
@@ -35,7 +35,7 @@ Plus **always-on OLED while USB-powered** via upstream `#ifdef KEEP_DISPLAY_ON_U
   - `src/helpers/MeshEventListener.h`
   - `src/helpers/ui/AbstractUITask.h`
   - `src/helpers/ui/companion-new/UITask.cpp` / `UITask.h` / `icons.h`
-  - `examples/companion_radio/MyMesh.cpp` / `MyMesh.h` (`FIRMWARE_VERSION` → `v1.19.0-ha2`)
+  - `examples/companion_radio/MyMesh.cpp` / `MyMesh.h` (`FIRMWARE_VERSION` → `v1.19.0-ha3`)
 
 > Note: In 1.18 the UI lived under `examples/companion_radio/ui-new/`. From 1.19 it lives under `src/helpers/ui/companion-new/` and the listener is `MeshEventListener`.
 
@@ -89,7 +89,7 @@ Then commit, `./scripts/sync-github.sh`, and run **Build Heltec V4 HA Display** 
 - Stock upstream `#ifdef KEEP_DISPLAY_ON_USB` only refreshes `_auto_off` when `board.isExternalPowered()` is true.
 - **Heltec V4 / ESP32Board never override `isExternalPowered()`** (base returns `false`) → KEEP alone is a **no-op** and the OLED still blanks after ~15 s.
 - This channel therefore sets **`-D AUTO_OFF_MILLIS=0`** (fresh prefs: `ui_auto_off_delay=0` skips auto-off) **and** `-D KEEP_DISPLAY_ON_USB` with an overlay that refreshes `_auto_off` **unconditionally** (covers devices that already have a non-zero delay in NVS after OTA).
-- Home UI is height-aware: SSD1306 128×64 uses a 16×16 mail icon and compact Y positions; tall E-Ink (≥120 px) keeps the original 48×48 / y=40/100 layout.
+- OLED idle (height < 120): **only** a large unread number, or a full-screen 64×64 mail icon when `ha.mail` is set — no clock / Connected / title clutter. Tall E-Ink (≥120 px) keeps the WP-style MSG + 48×48 mail layout.
 - Warning: OLED burn-in; always-on is intentional for this custom USB companion build.
 
 ## Files in this export

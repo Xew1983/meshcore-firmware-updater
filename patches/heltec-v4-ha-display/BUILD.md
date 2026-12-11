@@ -35,7 +35,7 @@ Optional merged image: follow MeshCore `merge-bin.py` / release pipeline, flash 
 
 ## Flags that matter
 
-- Patch → HA CLI + home UI (unread + mail icon)
+- Patch → HA CLI + OLED idle UI (large unread **or** full-screen mail)
 - `-D AUTO_OFF_MILLIS=0` → disable default 15s blank (fresh prefs)
 - `-D KEEP_DISPLAY_ON_USB` → keep refreshing auto-off even if NVS still has a delay (Heltec V4 has no `isExternalPowered`)
 - `-D DISPLAY_CLASS=SSD1306Display` / `-D ENABLE_USB_INTERFACE` → stock V4 USB companion
@@ -43,8 +43,8 @@ Optional merged image: follow MeshCore `merge-bin.py` / release pipeline, flash 
 ## Smoke test after flash
 
 1. Pause MeshCore Chat / flash with updater; re-enable.
-2. CLI: `set ha.unread 3` → OLED shows MSG count.
-3. CLI: `set ha.mail 1` → mail icon.
+2. CLI: `set ha.unread 3` → OLED shows a large **3** only (no clock/Connected).
+3. CLI: `set ha.mail 1` → full-screen mail icon instead of the number.
 4. Confirm display does not blank while USB connected (always-on).
 
 ## After a new official companion release
