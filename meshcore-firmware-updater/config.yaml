@@ -1,0 +1,34 @@
+name: "MeshCore Firmware Updater"
+version: "0.1.0"
+slug: meshcore_firmware_updater
+description: >-
+  Download official MeshCore USB companion firmware or upload a local image,
+  then flash it over USB from Home Assistant OS.
+url: "https://origin.cursor.com/git/graue-lagune/meshcore-firmware-updater.git"
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: application
+boot: manual
+hassio_api: true
+ingress: true
+ingress_port: 8099
+ingress_stream: true
+panel_icon: mdi:chip
+panel_title: MeshCore Flasher
+panel_admin: true
+uart: true
+usb: true
+udev: true
+map:
+  - type: data
+    read_only: false
+options:
+  log_level: info
+  github_token: ""
+schema:
+  log_level: list(trace|debug|info|warning|error|fatal)
+  github_token: password?
+ports: {}
+ports_description: {}

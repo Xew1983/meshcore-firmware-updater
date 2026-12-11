@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+catalog-dry-run.json
+_dry_run_catalog.py
+*.partial
+.DS_Store
+Thumbs.db
+meshcore-firmware-updater/rootfs/app/.cache/

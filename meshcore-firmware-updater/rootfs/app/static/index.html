@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MeshCore Firmware Updater</title>
+  <link rel="stylesheet" href="static/style.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <p class="brand">MeshCore</p>
+      <h1>Firmware Updater</h1>
+      <p class="lede">Flash official USB companion firmware from Home Assistant, or upload a local image from this browser.</p>
+    </header>
+
+    <section class="banner warn" id="pause-banner">
+      <strong>Before flashing:</strong> pause or disable MeshCore / MeshCore Chat so the USB serial port is free. Re-enable after a successful flash.
+    </section>
+
+    <section class="panel">
+      <h2>1. Serial port</h2>
+      <div class="row">
+        <label for="port">Port</label>
+        <select id="port"></select>
+        <button type="button" id="refresh-ports" class="secondary">Refresh</button>
+      </div>
+      <p class="hint">Prefer <code>/dev/serial/by-id/…</code>. After bootloader entry the port may change — refresh again.</p>
+    </section>
+
+    <section class="panel">
+      <h2>2. Firmware source</h2>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" data-source="official">Official release</button>
+        <button type="button" class="tab" data-source="upload">Local upload</button>
+      </div>
+
+      <div id="official-pane" class="pane">
+        <div class="row">
+          <label for="manufacturer">Manufacturer</label>
+          <select id="manufacturer"></select>
+          <button type="button" id="refresh-catalog" class="secondary">Refresh catalog</button>
+        </div>
+        <div class="row">
+          <label for="device">Device</label>
+          <select id="device"></select>
+        </div>
+        <div class="row">
+          <label for="version">Version</label>
+          <select id="version"></select>
+        </div>
+        <div class="row">
+          <label for="asset">Image</label>
+          <select id="asset"></select>
+        </div>
+        <p class="hint" id="device-meta"></p>
+        <p class="hint muted" id="catalog-stats"></p>
+      </div>
+
+      <div id="upload-pane" class="pane hidden">
+        <div class="row">
+          <label for="file">Firmware file</label>
+          <input type="file" id="file" accept=".bin,.zip,.uf2,.hex" />
+        </div>
+        <p class="hint" id="upload-meta"></p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>3. Safety</h2>
+      <label class="check"><input type="checkbox" id="confirm-pause" /> MeshCore / Chat is paused (serial port free)</label>
+      <label class="check"><input type="checkbox" id="confirm-antenna" /> Antenna is attached (do not TX without one)</label>
+      <label class="check"><input type="checkbox" id="confirm-identity" /> I understand merged/full erase can wipe MeshCore identity</label>
+      <label class="check"><input type="checkbox" id="erase" /> Full chip erase before write (identity wipe — dangerous)</label>
+      <div class="row">
+        <label for="offset">Offset override (optional)</label>
+        <input type="text" id="offset" placeholder="e.g. 0x10000 or 0x0" />
+      </div>
+    </section>
+
+    <section class="panel actions">
+      <button type="button" id="flash" class="primary">Flash firmware</button>
+      <p class="hint" id="status">Ready.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Log</h2>
+      <pre id="log" class="log" aria-live="polite"></pre>
+    </section>
+  </main>
+  <script src="static/app.js"></script>
+</body>
+</html>
