@@ -50,3 +50,5 @@ Chip and offsets come from per-device metadata (not hard-coded to Heltec V4).
 ## Install notes (HAOS)
 
 Copy the `meshcore-firmware-updater` folder into the host **addons** directory, refresh the Add-on Store, install, and start. The addon requests `uart` + `usb` device access. Prefer stable `/dev/serial/by-id/…` paths in the UI.
+
+The image builds from the multi-arch Home Assistant Alpine base `ghcr.io/home-assistant/base:3.24` (amd64 + aarch64). There is no `build.yaml`; Supervisor uses the Dockerfile `BUILD_FROM` default. After updating files under `/addons`, open the addon → **Rebuild** (or uninstall/reinstall) so the new base image is pulled.

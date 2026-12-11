@@ -9,8 +9,9 @@ Home Assistant OS addon that downloads official MeshCore **USB companion** firmw
 1. Copy the `meshcore-firmware-updater` folder into `/addons/` on your HAOS host (Samba share **addon_configs** is wrong — use the **addons** share, or Supervisor → Add-on Store → ⋮ → *Folders*).
 2. Settings → Add-ons → Add-on Store → ⋮ → **Check for updates** / refresh.
 3. Open **MeshCore Firmware Updater** → Install → Start.
-4. Open the Web UI (or enable *Show in sidebar*).
-5. Select the USB serial device in the addon options if prompted, or pick the port in the UI.
+4. If you already had an older copy installed (for example after a failed build on `*-base:3.2.1`), use **Rebuild** so Supervisor pulls `ghcr.io/home-assistant/base:3.24`.
+5. Open the Web UI (or enable *Show in sidebar*).
+6. Select the USB serial device in the addon options if prompted, or pick the port in the UI.
 
 ### Option B — custom repository
 
