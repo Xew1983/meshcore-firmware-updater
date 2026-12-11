@@ -1,5 +1,10 @@
-# Build Heltec V4 OLED USB companion with HA display overlay + KEEP_DISPLAY_ON_USB.
+# Build Heltec V4 OLED USB companion with HA display overlay + always-on.
 # Publishes a GitHub Release asset for the addon Custom (HA Display) channel.
+#
+# Policy (locked after ha-display-v1.19.0-r3): every companion-v* rebuild must
+# inherit OLED idle UI (large unread OR full-screen mail) and always-on flags
+# from patches/heltec-v4-ha-display (AUTO_OFF_MILLIS=0 + KEEP_DISPLAY_ON_USB).
+# After publishing, delete older ha-display-* releases — keep only the latest.
 #
 # Default: resolve the newest meshcore-dev/MeshCore companion-v* tag (semver).
 # Override with meshcore_ref when rebasing patches or pinning a known-good tag.
@@ -171,7 +176,7 @@ jobs:
           Flags: -D AUTO_OFF_MILLIS=0 -D KEEP_DISPLAY_ON_USB (KEEP refreshes unconditionally; Heltec V4 has no isExternalPowered).
           OLED idle (128x64): large unread count only, or full-screen 64x64 mail when ha.mail is set (no clock/Connected clutter). Tall E-Ink layout unchanged.
           Flash as update image @ 0x10000 (esptool) via meshcore-firmware-updater Custom (HA Display) channel.
-          Future builds: leave meshcore_ref empty / 'latest' to track the newest companion-v* tag; rebase patches/heltec-v4-ha-display when the overlay no longer applies."
+          Policy: leave meshcore_ref empty / 'latest' for newest companion-v*; inherit idle UI + always-on from patches/heltec-v4-ha-display; rebase when the overlay no longer applies; delete older ha-display-* releases so only this latest custom build remains."
           if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ASSET" --repo "${{ github.repository }}" --clobber
           else

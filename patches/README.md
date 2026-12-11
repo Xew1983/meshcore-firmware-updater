@@ -12,7 +12,10 @@ See [`heltec-v4-ha-display/`](heltec-v4-ha-display/).
 | Tracking | Workflow default `meshcore_ref=latest` → newest `companion-v*` |
 | Overlay | HA CLI (`ha.unread` / `ha.mail` / `ha.clear`) + OLED idle (large unread **or** full-screen mail) |
 | Always-on | `-D AUTO_OFF_MILLIS=0` + `-D KEEP_DISPLAY_ON_USB` (snippet; KEEP alone is a no-op on V4) |
+| Releases | Keep **only the latest** `ha-display-*` GitHub Release; delete older ones after each publish |
 | Artifact name | `heltec_v4_companion_radio_usb-*-ha-display.bin` |
+
+**Policy:** New companion-v* rebuilds always inherit the idle UI + always-on flags above (confirmed with `ha-display-v1.19.0-r3`).
 
 ### Sync from Windows workstation
 

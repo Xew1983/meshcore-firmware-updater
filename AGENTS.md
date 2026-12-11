@@ -30,3 +30,14 @@ Origin cannot trigger GitHub Actions by itself. After syncing `main` to GitHub, 
 ## HA store updates
 
 Supervisor polls the **GitHub** git repo. Bump `meshcore-firmware-updater/config.yaml` `version`, push to **GitHub `main`**, then users see an update in the Add-on Store (Check for updates).
+
+## Custom HA Display policy
+
+Confirmed with `ha-display-v1.19.0-r3`. Future `companion-v*` rebuilds must keep:
+
+- OLED idle: large unread **or** full-screen mail (no clock/Connected clutter)
+- Always-on: `-D AUTO_OFF_MILLIS=0` + unconditional `-D KEEP_DISPLAY_ON_USB`
+- Workflow default `meshcore_ref=latest`
+- Only the **latest** `ha-display-*` GitHub Release (delete older ones after publish)
+
+Docs live in `patches/heltec-v4-ha-display/` and `meshcore-firmware-updater/DOCS.md`. Addon bump only when runtime/overlay changes — not for this policy note alone.

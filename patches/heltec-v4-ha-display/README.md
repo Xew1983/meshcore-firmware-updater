@@ -2,17 +2,22 @@
 
 Overlay for MeshCore **companion** firmware that adds Home Assistant–driven OLED UI state. **Do not flash from this folder alone** — rebuild, then publish/upload the resulting `.bin`.
 
-## Policy: always track latest official companion
+## Policy (locked after user confirmation of 1.19.0-r3)
 
-Custom HA Display builds should target the **newest** `companion-v*` tag on [meshcore-dev/MeshCore](https://github.com/meshcore-dev/MeshCore).
+Every future Custom HA Display rebuild **must** inherit:
+
+| Requirement | Detail |
+|-------------|--------|
+| OLED idle UI | Large unread number **or** full-screen 64×64 mail when `ha.mail` is set — no clock / Connected / title clutter on SSD1306 (&lt;120 px) |
+| Always-on | `-D AUTO_OFF_MILLIS=0` **and** `-D KEEP_DISPLAY_ON_USB` (KEEP refreshes `_auto_off` unconditionally; Heltec V4 has no `isExternalPowered`) |
+| Upstream tracking | Newest MeshCore `companion-v*` via workflow default `meshcore_ref=latest` |
+| Releases | Publish the new build, then **delete older** `ha-display-*` GitHub Releases/tags — keep **only the latest** custom release |
 
 | Mechanism | Behavior |
 |-----------|----------|
 | Workflow input `meshcore_ref` | Default `latest` → resolves newest `companion-vX.Y.Z` (semver) at build time |
 | `UPSTREAM_COMMIT.txt` / `UPSTREAM_DESCRIBE.txt` | Pin for the patch that currently applies cleanly |
-| When a new companion ships | Re-run the workflow; if `git apply` fails, rebase this overlay onto the new tag, update the pin files, commit, sync GitHub, rebuild |
-
-Older custom releases (e.g. 1.18.0) may remain on GitHub Releases for rollback; the addon catalog lists them by publish date with the newest first.
+| When a new companion ships | Re-run the workflow; if `git apply` fails, rebase this overlay onto the new tag, update the pin files, commit, sync GitHub, rebuild, then remove superseded HA Display releases |
 
 ## What this is
 

@@ -37,7 +37,9 @@ Custom builds should track the **newest** MeshCore `companion-v*` tag.
 4. In the HA addon options set `custom_firmware_repo` to `Xew1983/meshcore-firmware-updater` (default from 0.1.4).
 5. Update/restart the addon, open the UI → **Custom (HA Display)** → pick the newest version → flash.
 
-When a new official companion ships: re-run the workflow. If the overlay no longer applies cleanly, rebase `patches/heltec-v4-ha-display/` onto that tag (update `UPSTREAM_*.txt`), sync GitHub, rebuild. Older HA Display releases (e.g. 1.18.0) can remain published for rollback; the catalog sorts by publish date.
+**Policy (confirmed with 1.19.0-r3):** every new companion rebuild must keep the OLED idle UI (large unread **or** full-screen mail) and always-on flags (`AUTO_OFF_MILLIS=0` + unconditional `KEEP_DISPLAY_ON_USB`). After publishing a new `ha-display-*` release, **delete older** custom HA Display releases/tags so GitHub keeps **only the latest**.
+
+When a new official companion ships: re-run the workflow. If the overlay no longer applies cleanly, rebase `patches/heltec-v4-ha-display/` onto that tag (update `UPSTREAM_*.txt`), sync GitHub, rebuild, then remove superseded releases.
 
 Local rebuild without Actions: follow `patches/heltec-v4-ha-display/BUILD.md`, then upload the `.bin` via **Local upload** or attach it to a GitHub Release manually.
 

@@ -49,5 +49,6 @@ Optional merged image: follow MeshCore `merge-bin.py` / release pipeline, flash 
 
 ## After a new official companion release
 
-1. Try workflow `meshcore_ref=latest`.
+1. Try workflow `meshcore_ref=latest` (inherits idle UI + always-on from the snippet/patch).
 2. If the overlay fails to apply, rebase (see README), update `UPSTREAM_*.txt`, sync Origin+GitHub, rebuild.
+3. Delete older `ha-display-*` GitHub Releases/tags so only the newest custom release remains.
