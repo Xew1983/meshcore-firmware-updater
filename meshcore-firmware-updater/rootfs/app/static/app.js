@@ -37,6 +37,33 @@
     return res.json();
   }
 
+  function syncPauseUi() {
+    const auto = $("auto-pause").checked;
+    $("manual-pause-wrap").classList.toggle("hidden", auto);
+    if (auto) $("confirm-pause").checked = false;
+  }
+
+  async function loadMeshcoreStatus() {
+    const el = $("meshcore-status");
+    try {
+      const data = await fetchJson("api/meshcore/status");
+      if (!data.ha_available) {
+        el.textContent = data.message || "Home Assistant API not available.";
+        return;
+      }
+      if (!data.ok) {
+        el.textContent = `MeshCore status error: ${data.message}`;
+        return;
+      }
+      const enabled = (data.entries || []).filter((e) => !e.disabled_by);
+      const disabled = (data.entries || []).filter((e) => e.disabled_by);
+      el.textContent =
+        `${data.entries.length} MeshCore entry(ies): ${enabled.length} enabled, ${disabled.length} disabled.`;
+    } catch (e) {
+      el.textContent = `Could not query MeshCore: ${e.message}`;
+    }
+  }
+
   async function loadPorts() {
     const data = await fetchJson("api/ports");
     const sel = $("port");
@@ -198,10 +225,13 @@
     return `${proto}//${location.host}${base}${path.replace(/^\//, "")}`;
   }
 
-  async function startFlash() {
+  function buildPayload({ forceContinue = false } = {}) {
     const port = $("port").value;
     if (!port) throw new Error("Select a serial port.");
-    if (!$("confirm-pause").checked) throw new Error("Confirm MeshCore is paused.");
+    const autoPause = $("auto-pause").checked;
+    if (!autoPause && !$("confirm-pause").checked) {
+      throw new Error("Confirm MeshCore is paused, or enable automatic pause.");
+    }
     if (!$("confirm-antenna").checked) throw new Error("Confirm antenna is attached.");
 
     const erase = $("erase").checked;
@@ -211,7 +241,9 @@
       source: state.source,
       erase,
       offset_override: offset,
-      confirm_pause_meshcore: true,
+      auto_pause_meshcore: autoPause,
+      force_continue_without_pause: forceContinue,
+      confirm_pause_meshcore: autoPause || $("confirm-pause").checked,
       confirm_antenna: true,
       confirm_identity_risk: $("confirm-identity").checked,
     };
@@ -233,29 +265,73 @@
         throw new Error("Confirm identity risk for this image/erase.");
       }
     }
+    return payload;
+  }
 
-    logEl.textContent = "";
-    setStatus("Flashing…");
-    $("flash").disabled = true;
-
-    await new Promise((resolve, reject) => {
+  function runFlashWs(payload) {
+    return new Promise((resolve, reject) => {
       const ws = new WebSocket(wsUrl("api/flash"));
+      let settled = false;
+      let pauseFailed = null;
+
+      const finish = (result) => {
+        if (settled) return;
+        settled = true;
+        resolve(result);
+      };
+
       ws.onopen = () => ws.send(JSON.stringify(payload));
       ws.onmessage = (ev) => {
         const msg = JSON.parse(ev.data);
-        if (msg.type === "log") log(msg.line);
-        else if (msg.type === "status") log(`[status] ${msg.message}\n`);
-        else if (msg.type === "error") {
+        if (msg.type === "log") {
+          log(msg.line);
+        } else if (msg.type === "status") {
+          setStatus(msg.message);
+          log(`[status] ${msg.message}\n`);
+        } else if (msg.type === "pause_failed") {
+          pauseFailed = msg;
+          log(`[pause_failed] ${msg.message}\n`);
+        } else if (msg.type === "error") {
           log(`[error] ${msg.message}\n`);
           setStatus(msg.message);
         } else if (msg.type === "done") {
           setStatus(msg.ok ? "Flash finished." : "Flash failed.");
-          resolve(msg);
+          finish({ ...msg, pauseFailed });
         }
       };
-      ws.onerror = () => reject(new Error("WebSocket error"));
-      ws.onclose = () => resolve({ ok: false });
+      ws.onerror = () => {
+        if (!settled) reject(new Error("WebSocket error"));
+      };
+      ws.onclose = () => finish({ ok: false, pauseFailed });
     });
+  }
+
+  async function startFlash() {
+    let payload = buildPayload();
+    logEl.textContent = "";
+    setStatus(payload.auto_pause_meshcore ? "Stopping MeshCore…" : "Flashing…");
+    $("flash").disabled = true;
+
+    let result = await runFlashWs(payload);
+    if (
+      result.pauseFailed &&
+      result.pauseFailed.can_force &&
+      !payload.force_continue_without_pause &&
+      !result.ok
+    ) {
+      const proceed = window.confirm(
+        `Could not automatically pause MeshCore:\n\n${result.pauseFailed.message}\n\n` +
+          "Force continue and flash anyway? The serial port may still be busy."
+      );
+      if (proceed) {
+        log("[ui] User confirmed force continue without pause.\n");
+        payload = buildPayload({ forceContinue: true });
+        setStatus("Flashing (force continue)…");
+        result = await runFlashWs(payload);
+      }
+    }
+    await loadMeshcoreStatus();
+    return result;
   }
 
   // Events
@@ -268,6 +344,7 @@
   $("manufacturer").addEventListener("change", fillDevices);
   $("device").addEventListener("change", fillVersions);
   $("version").addEventListener("change", fillAssets);
+  $("auto-pause").addEventListener("change", syncPauseUi);
   document.querySelectorAll(".tab").forEach((btn) => {
     btn.addEventListener("click", () => setSource(btn.dataset.source));
   });
@@ -287,7 +364,8 @@
   });
 
   // Init
-  Promise.all([loadPorts(), loadCatalog()])
+  syncPauseUi();
+  Promise.all([loadPorts(), loadCatalog(), loadMeshcoreStatus()])
     .then(() => setStatus("Ready."))
     .catch((e) => setStatus(e.message));
 })();

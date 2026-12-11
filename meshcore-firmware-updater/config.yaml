@@ -1,5 +1,5 @@
 name: "MeshCore Firmware Updater"
-version: "0.1.1"
+version: "0.1.2"
 slug: meshcore_firmware_updater
 description: >-
   Download official MeshCore USB companion firmware or upload a local image,
@@ -12,6 +12,7 @@ init: false
 startup: application
 boot: manual
 hassio_api: true
+homeassistant_api: true
 ingress: true
 ingress_port: 8099
 ingress_stream: true

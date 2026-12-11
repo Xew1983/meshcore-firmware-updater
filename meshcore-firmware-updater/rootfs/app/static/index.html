@@ -15,7 +15,7 @@
     </header>
 
     <section class="banner warn" id="pause-banner">
-      <strong>Before flashing:</strong> pause or disable MeshCore / MeshCore Chat so the USB serial port is free. Re-enable after a successful flash.
+      <strong>Serial port:</strong> by default this addon automatically disables MeshCore / MeshCore Chat before flashing and re-enables it afterward. Turn the toggle off only if you pause MeshCore yourself.
     </section>
 
     <section class="panel">
@@ -68,7 +68,15 @@
 
     <section class="panel">
       <h2>3. Safety</h2>
-      <label class="check"><input type="checkbox" id="confirm-pause" /> MeshCore / Chat is paused (serial port free)</label>
+      <label class="check">
+        <input type="checkbox" id="auto-pause" checked />
+        Automatically pause MeshCore during flash
+      </label>
+      <p class="hint" id="meshcore-status">Checking MeshCore integration…</p>
+      <label class="check" id="manual-pause-wrap">
+        <input type="checkbox" id="confirm-pause" />
+        MeshCore / Chat is paused manually (required when auto-pause is off)
+      </label>
       <label class="check"><input type="checkbox" id="confirm-antenna" /> Antenna is attached (do not TX without one)</label>
       <label class="check"><input type="checkbox" id="confirm-identity" /> I understand merged/full erase can wipe MeshCore identity</label>
       <label class="check"><input type="checkbox" id="erase" /> Full chip erase before write (identity wipe — dangerous)</label>

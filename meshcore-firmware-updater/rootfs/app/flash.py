@@ -184,7 +184,7 @@ async def run_flash(
     yield f"Device meta: chip={plan.get('chip')} method={plan['method']} kind={plan['kind']}\n"
     yield f"Image: {path} ({path.stat().st_size} bytes)\n"
     yield f"SHA-256: {file_sha256(path)}\n"
-    yield "IMPORTANT: Pause MeshCore / MeshCore Chat so this serial port is free.\n"
+    yield "Serial port must be free (MeshCore auto-pause or manual disable).\n"
     if plan.get("identity_risk"):
         yield "WARNING: Merged image or erase may wipe MeshCore identity / settings.\n"
 
@@ -207,7 +207,7 @@ async def run_flash(
         async for line in _stream_process(write_cmd):
             yield line
         yield "Flash completed.\n"
-        yield "Next: unplug/replug if needed, then re-enable MeshCore in Home Assistant.\n"
+        yield "Next: unplug/replug if needed; MeshCore will be restarted if auto-pause ran.\n"
         return
 
     if plan["method"] == "nrfutil":
@@ -229,7 +229,7 @@ async def run_flash(
         async for line in _stream_process(cmd):
             yield line
         yield "DFU completed.\n"
-        yield "Next: re-enable MeshCore in Home Assistant.\n"
+        yield "Next: MeshCore will be restarted if auto-pause ran.\n"
         return
 
     raise RuntimeError(f"Unsupported flash method: {plan['method']}")
